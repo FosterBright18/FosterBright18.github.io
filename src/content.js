@@ -4,6 +4,7 @@ export const C = {
   name: 'Foster Bright',
   title: 'Software Engineer & Game Systems Developer',
   loc: 'Tempe, Arizona',
+  phone: '(323) 804-3126',
   gh: 'https://github.com/FosterBright18',
   site: 'https://fosterbright18.github.io/',
   email: 'fosterbright18@gmail.com',
@@ -21,12 +22,15 @@ export const C = {
   ],
   edu: {
     school: 'Arizona State University',
+    loc: 'Tempe, AZ',
     degree: 'B.S. Computer Science (Software Engineering)',
+    dates: 'Aug 2023 – Expected May 2027',
     note: 'Senior standing. Expected graduation 2027.'
   },
   job: {
     role: 'Software Engineering Intern and ASU Senior Capstone (CSE 485)',
     org: 'UNOMi Software Update (Emotion Engine), Pixel Pirate Studio',
+    loc: 'Remote / Tempe, AZ',
     dates: 'Sept 2026 to Present',
     shortDates: 'Sept 2026 - Present',
     context: 'The UNOMi Emotion Engine automates 3D character facial expressions from speech. Because heavyweight acoustic and speech-emotion ML models cannot run inside the Unreal Editor game thread without stalling frame times or bloating plugin distribution, the Unreal Engine 5.8 C++ plugin offloads inference asynchronously over HTTP/JSON to an external FastAPI backend on Cloud Run.',
