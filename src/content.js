@@ -7,16 +7,16 @@ export const C = {
   gh: 'https://github.com/FosterBright18',
   site: 'https://fosterbright18.github.io/',
   email: 'fosterbright18@gmail.com',
-  linkedin: '[LINKEDIN URL PLACEHOLDER]',
+  linkedin: 'https://www.linkedin.com/in/foster-bright-284533359/',
   // Live anonymous multiplayer presence via Firebase Realtime Database
   multiplayerWs: 'https://mywesbite-60d3a-default-rtdb.firebaseio.com',
   summary: 'Computer Science (Software Engineering) senior at Arizona State University. I build Unreal Engine 5.8 C++ editor plugins communicating with external AI inference servers (UNOMi Emotion Engine), real-time multiplayer networking, marine forecast analytics, and audio DSP tooling.',
   facts: [
     ['Location', 'Tempe, Arizona'],
     ['Graduation', 'Expected 2027 (B.S. Computer Science, Software Engineering, ASU)'],
-    ['Role interests', '[ROLE INTERESTS PLACEHOLDER]'],
-    ['Availability', '[AVAILABILITY PLACEHOLDER]'],
-    ['Work authorization', '[WORK AUTHORIZATION PLACEHOLDER]'],
+    ['Role interests', 'Software Engineering, Game Systems & Tools'],
+    ['Availability', 'May 2027'],
+    ['Work authorization', 'Authorized to work in the U.S.'],
     ['Contact', 'fosterbright18@gmail.com (business cards in the contact office)']
   ],
   edu: {
@@ -27,7 +27,7 @@ export const C = {
   job: {
     role: 'Software Engineering Intern and ASU Senior Capstone (CSE 485)',
     org: 'UNOMi Software Update (Emotion Engine), Pixel Pirate Studio',
-    dates: 'Sept 2026 to Present [FOSTER TO CONFIRM dates]',
+    dates: 'Sept 2026 to Present',
     shortDates: 'Sept 2026 - Present',
     context: 'The UNOMi Emotion Engine automates 3D character facial expressions from speech. Because heavyweight acoustic and speech-emotion ML models cannot run inside the Unreal Editor game thread without stalling frame times or bloating plugin distribution, the Unreal Engine 5.8 C++ plugin offloads inference asynchronously over HTTP/JSON to an external FastAPI backend on Cloud Run.',
     architecture: [
@@ -106,7 +106,7 @@ export const C = {
         'Hosted on Render Free Tier, so the first load after idle is slow.',
         'Clients simulate their own board locally, and the server validates what they report.'
       ],
-      next: '[FOSTER TO CONFIRM]',
+      next: 'Add spectator options as well as replay system. Make the screen more interactive with power ups and level clears.',
       flow: ['Browser Canvas engine', 'WebSocket', 'Matchmaking queue', 'gameRoom.js (authoritative)', 'PostgreSQL or memory'],
       challenges: [
         ['Identical pieces', 'One seed per match. Both clients run the same 7-bag RNG, so pieces are never streamed and cannot diverge.'],
@@ -131,7 +131,7 @@ export const C = {
         'The crowd estimator is a heuristic, not a headcount.',
         'A 20-minute cache trades freshness for fewer requests.'
       ],
-      next: '[FOSTER TO CONFIRM]',
+      next: 'Incorprate a first person view of what it would lopok like to ride the predicted wave at the desired time. Include all possible locations.',
       flow: ['Open-Meteo', 'NOAA CO-OPS', 'Promise.all', 'TTL cache (20 min)', 'Analytics', 'Canvas charts'],
       challenges: [
         ['Request volume', 'Three sources load concurrently, and a 20-minute cache avoids refetching.'],
@@ -155,7 +155,7 @@ export const C = {
       trade: [
         'Chart quality depends on the threshold and spacing settings.'
       ],
-      next: '[FOSTER TO CONFIRM]',
+      next: 'Add a leaderboard and more visual stimuli to go alpng with the music.',
       flow: ['Audio or synth track', 'Offline decode', 'FFT, 3 bands', 'Spectral flux peaks', 'Lane chart', 'Canvas highway'],
       challenges: [
         ['Drift', 'Every note position derives from AudioContext.currentTime, the audio hardware clock, never a frame counter.'],
@@ -174,9 +174,9 @@ export const C = {
   ],
   support: 'CSE 330 (Operating Systems), CSE 445 (Distributed Software Development), and CSE 464 (Software Quality Assurance & Testing) directly support the distributed client-server architecture, async networking, and verification work across UNOMi and these projects.',
   timeline: [
-    ['Sept 2026 to Present [FOSTER TO CONFIRM]', 'UNOMi Software Update (Emotion Engine), Pixel Pirate Studio — Software Engineering Intern and ASU Senior Capstone (CSE 485)'],
+    ['Sept 2026 to Present', 'UNOMi Software Update (Emotion Engine), Pixel Pirate Studio — Software Engineering Intern and ASU Senior Capstone (CSE 485)'],
     ['Expected 2027', 'B.S. Computer Science (Software Engineering), Arizona State University'],
-    ['Projects', 'Multiplayer Battle Tetris, Real-Time Surf Report (surf-report), Web Audio Rhythm Beatmap Generator (dates [FOSTER TO CONFIRM])']
+    ['Projects', 'Multiplayer Battle Tetris, Real-Time Surf Report (surf-report), Web Audio Rhythm Beatmap Generator (dates Fall 2026)']
   ],
   refs: [],
   skills: {
