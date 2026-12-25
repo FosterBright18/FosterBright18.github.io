@@ -41,7 +41,7 @@ function createPerfHud() {
 async function boot() {
   const isIntegrated = detectIntegratedGPU(renderer.getContext());
   const defaultTier = (touch || isIntegrated) ? 'medium' : 'high';
-  const maxDprFor = l => l === 'low' ? 1.0 : l === 'medium' ? 1.25 : 1.5;
+  const maxDprFor = l => l === 'low' ? 1.0 : l === 'medium' ? 1.45 : 1.5;
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -202,8 +202,8 @@ async function boot() {
       if (drsTimer > 1.2) {
         drsTimer = 0;
         if (emaMs > 20.5) {
-          if (drsScale > 0.74) {
-            drsScale = Math.max(0.72, drsScale - 0.12);
+          if (drsScale > 0.84) {
+            drsScale = Math.max(0.82, drsScale - 0.08);
             updateResolution();
           } else if (level !== 'low') {
             applyQ(level === 'high' ? 'medium' : 'low');
