@@ -993,21 +993,29 @@ export async function build(sc, hk, step, renderer) {
     grp.position.set(x, y, z); grp.rotation.y = ry;
     scene.add(grp);
     // Beveled brushed-steel bezel collar
-    const bezel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.045, d * 0.55, h + 0.045), mat.steel);
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.052, d * 0.55, h + 0.052), mat.steel);
     bezel.castShadow = bezel.receiveShadow = true;
     grp.add(bezel);
-    // Textured backlit cap with micro-knurl & legend
-    const capMat = new THREE.MeshStandardMaterial({
-      map: makeButtonTex(label, accentHex),
-      emissive: new THREE.Color(accentHex), emissiveIntensity: 0.22,
-      roughness: 0.36, metalness: 0.14
+    // Clean matte/translucent side ABS plastic + textured top legend cap ONLY on +Y face (index 2)!
+    const sideMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(accentHex).multiplyScalar(0.55),
+      emissive: new THREE.Color(accentHex), emissiveIntensity: 0.24,
+      roughness: 0.34, metalness: 0.16
     });
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), capMat);
+    const topMat = new THREE.MeshStandardMaterial({
+      map: makeButtonTex(label, accentHex),
+      emissive: new THREE.Color(accentHex), emissiveIntensity: 0.28,
+      roughness: 0.32, metalness: 0.12
+    });
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(w, d, h),
+      [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+    );
     const restY = d * 0.42;
     cap.position.y = restY;
     cap.castShadow = true;
     grp.add(cap);
-    const pState = { cap, capMat, restY, dip: 0, pressAxis, flash: 0 };
+    const pState = { cap, capMat: topMat, sideMat, restY, dip: 0, pressAxis, flash: 0 };
     pressables.push(pState);
     const trigger = () => {
       pState.dip = 1.0; pState.flash = 1.0;
@@ -1116,8 +1124,65 @@ export async function build(sc, hk, step, renderer) {
   }
 
   function addFloorMat(x, z, w, d) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.018, d), new THREE.MeshStandardMaterial({ map: floorMatTex, roughness: 0.92, metalness: 0.05 }));
-    m.position.set(x, 0.009, z); m.receiveShadow = true; scene.add(m);
+    // Sit cleanly above floor bounce decals (y=0.011) so zero texture blending/bleed occurs
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(w, 0.018, d),
+      new THREE.MeshStandardMaterial({ map: floorMatTex, roughness: 0.92, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1 })
+    );
+    m.position.set(x, 0.021, z); m.receiveShadow = true; scene.add(m);
+  }
+
+  // Recessed louvered wall vents + rare scurrying cyber-rats (ambient easter egg)
+  const rats = [];
+  const ratBodyMat = new THREE.MeshStandardMaterial({ color: 0x3b3836, roughness: 0.82, metalness: 0.06 });
+  const ratTailMat = new THREE.MeshStandardMaterial({ color: 0x7a5c5c, roughness: 0.72, metalness: 0.02 });
+  const ratEyeMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0d });
+  const ventSlitMat = new THREE.MeshBasicMaterial({ color: 0x07090d });
+
+  function addWallVent(x, z, ry) {
+    const g = new THREE.Group(); g.position.set(x, 0.22, z); g.rotation.y = ry; scene.add(g);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.04), mat.steel); g.add(frame);
+    const cavity = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.20), ventSlitMat); cavity.position.z = 0.021; g.add(cavity);
+    for (let i = -2; i <= 2; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.018, 0.02), mat.dark);
+      slat.position.set(0, i * 0.04, 0.024); slat.rotation.x = 0.35; g.add(slat);
+    }
+  }
+
+  function addRareRat(startX, startZ, endX, endZ, waitInit) {
+    const g = new THREE.Group();
+    // Low-poly sculpted rat silhouette (~80 tris): tapered body, snout, ears, glossy eyes, curved tail
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), ratBodyMat);
+    body.scale.set(0.75, 0.62, 1.55); body.position.set(0, 0.036, 0); g.add(body);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.034, 0.075, 7), ratBodyMat);
+    head.rotation.x = Math.PI / 2; head.position.set(0, 0.038, 0.10); g.add(head);
+    for (const sx of [-0.022, 0.022]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 5), ratTailMat);
+      ear.scale.set(0.45, 1.0, 1.0); ear.position.set(sx, 0.062, 0.065); g.add(ear);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.006, 5, 4), ratEyeMat);
+      eye.position.set(sx * 0.85, 0.046, 0.095); g.add(eye);
+    }
+    const tailCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.028, -0.075),
+      new THREE.Vector3(0.02, 0.016, -0.145),
+      new THREE.Vector3(-0.025, 0.010, -0.215)
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 6, 0.006, 4, false), ratTailMat));
+    g.visible = false;
+    scene.add(g);
+
+    const rObj = {
+      g, sx: startX, sz: startZ, ex: endX, ez: endZ,
+      state: 'HIDDEN', timer: waitInit, t: 0, dur: 2.2
+    };
+    rObj.spook = () => {
+      if (rObj.state === 'SCURRY' || rObj.state === 'PEEK') {
+        rObj.state = 'HIDDEN'; rObj.timer = 18 + rnd() * 20; rObj.g.visible = false;
+        hooks.toast('Whoa — a Night City rat darted back into the vent!');
+      }
+    };
+    act(body, 'Spook rat back into vent', rObj.spook);
+    rats.push(rObj);
   }
 
   function addDigitalClock(x, y, z, ry) {
@@ -1637,10 +1702,10 @@ export async function build(sc, hk, step, renderer) {
     hemi.intensity = mood ? 1.48 : 1.30;
     hooks.toast(mood ? 'Night City Cyan Overdrive' : 'After Dark Amber');
   });
-  // Entry Hall environmental storytelling props
+  // Entry Hall environmental storytelling props (1 corner trash bin)
   addDigitalClock(-4.84, 3.65, -2.9, Math.PI / 2);
   addBreakerBox(-4.86, 1.65, -0.95, Math.PI / 2);
-  addTrashBin(4.15, -9.15, -Math.PI * 0.7, 'TRASH');
+  addTrashBin(4.48, -9.45, -Math.PI * 0.75, 'TRASH');
   addPlanter(4.15, -1.15);
   await step('Entry hall');
 
@@ -1699,7 +1764,8 @@ export async function build(sc, hk, step, renderer) {
   ], CY), 'Read How I Work details', () => hooks.how());
 
   addServerRack(6.2, -25.1, -Math.PI * 0.75);
-  addCableBundle(1.8, -18.0, 2.6, 0.2);
+  // Cable routed behind the workbench (no longer cuts across the rubber floor mat!)
+  addCableBundle(3.55, -18.0, 2.6, 0);
 
   // Interactive Tech Island — Sculpted Stylized-Humanoid UNOMi Bust + Textured Controls
   const wbX = 2.6, wbZ = -18.0;
@@ -1709,8 +1775,10 @@ export async function build(sc, hk, step, renderer) {
   sBox(0.42, 0.04, 0.42, 'dark', wbX + 0.08, 1.155, wbZ - 0.1);
   addContactShadow(wbX, wbZ, 2.1, 4.1, 0.62);
   addFloorMat(wbX - 1.15, wbZ, 0.95, 2.8);
-  addTrashBin(5.95, -12.6, -Math.PI * 0.65, 'RECYCLE');
   addFireExtinguisher(-6.62, -10.8);
+  // Wall vent + rare scurrying rat along UNOMi west baseboard
+  addWallVent(-6.98, -24.8, Math.PI / 2);
+  addRareRat(-6.85, -24.8, -6.55, -11.4, 9 + rnd() * 14);
 
   // Continuous ARKit Morph-Target Showcase Head (loads assets/models/facecap.glb via GLTFLoader + KTX2 + Meshopt)
   const faceRig = new THREE.Group();
@@ -1856,22 +1924,13 @@ export async function build(sc, hk, step, renderer) {
     drawSlatePanel(); hooks.toast('Brow morph target: ' + Math.round(browT * 100) + '%');
   }, 'Step Brow morph-target slider');
 
-  const dialBase = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.125, 0.03, 18), mat.steel);
-  dialBase.position.set(wbX - 0.38, 0.99, wbZ - 0.94); scene.add(dialBase);
-  const dJit = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.088, 0.095, 0.055, 18),
-    new THREE.MeshStandardMaterial({ map: makeButtonTex('JITTER', MAG), roughness: 0.42, metalness: 0.32 })
-  );
-  dJit.position.set(wbX - 0.38, 1.02, wbZ - 0.94); scene.add(dJit);
-  act(dJit, 'Cycle Eye Jitter blendshapes (' + jitterModes[jitterIdx].name + ')', () => {
+  const dJit = addTactileButton(0.20, 0.24, 0.055, 'JITTER', MAG, wbX - 0.38, 0.99, wbZ - 0.94, -Math.PI / 2, 'y', () => {
     jitterIdx = (jitterIdx + 1) % jitterModes.length;
     const jm = jitterModes[jitterIdx];
-    dJit.rotation.y += 1.05;
-    audio.click();
     dJit.userData.act.label = 'Cycle Eye Jitter blendshapes (' + jm.name + ')';
     if (jm.amp === 0) { jitU = 0; jitV = 0; }
     drawSlatePanel(); hooks.toast('Eye jitter blendshapes: ' + jm.name);
-  });
+  }, 'Cycle Eye Jitter blendshapes (' + jitterModes[jitterIdx].name + ')');
 
   plaque(wbX - 0.61, 0.56, wbZ, -Math.PI / 2, 2.5, 0.52, 'Interactive ARKit Morph Demo', 'Real 52-blendshape GLB head (facecap.glb) driven by live morphTargetInfluences. See west wall for real UNOMi captures.', YEL);
 
@@ -1995,7 +2054,9 @@ export async function build(sc, hk, step, renderer) {
     stickShaft.position.set(-0.24, 1.07, 0.50); g.add(stickShaft);
     const stickBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mat.btnCyan);
     stickBall.position.set(-0.24, 1.115, 0.50); g.add(stickBall);
-    const cabBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.028, 12), new THREE.MeshStandardMaterial({ map: makeButtonTex('1UP', ACC), roughness: 0.36 }));
+    const cabBtnSide = new THREE.MeshStandardMaterial({ color: 0xb83e10, emissive: 0x6b2206, emissiveIntensity: 0.25, roughness: 0.34 });
+    const cabBtnTop = new THREE.MeshStandardMaterial({ map: makeButtonTex('1UP', ACC), emissive: new THREE.Color(ACC), emissiveIntensity: 0.24, roughness: 0.34 });
+    const cabBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.028, 12), [cabBtnSide, cabBtnTop, cabBtnSide]);
     cabBtn.position.set(0.16, 1.03, 0.50); g.add(cabBtn);
     box(0.76, 1.1, 0.04, mat.trim, 0, 0.88, -0.44, g);
     box(0.82, 0.03, 0.04, mat.cyan, 0, 0.22, -0.44, g);
@@ -2029,8 +2090,10 @@ export async function build(sc, hk, step, renderer) {
   makeCabinet(2.0, -Math.PI / 2, 29);
   addHazard(0, -40.8, 2.8, 0.22, 0);
   addFloorMat(0, -40.8, 2.4, 1.35);
-  addTrashBin(4.6, -42.4, -Math.PI * 0.7, 'TRASH');
-  addTrashBin(-9.8, -38.4, Math.PI * 0.4, 'RECYCLE');
+  // 1 Recycle bin tucked cleanly into Project Hall SW corner + wall vent
+  addTrashBin(-10.38, -30.75, Math.PI * 0.25, 'RECYCLE');
+  addWallVent(-10.95, -47.6, Math.PI / 2);
+  addRareRat(-10.75, -47.6, -10.55, -34.2, 14 + rnd() * 18);
   addPlanter(-9.8, -32.2);
   caseKiosk(0, 0, -45.6, 0);
 
@@ -2254,7 +2317,6 @@ export async function build(sc, hk, step, renderer) {
   addMonitor(-3.3, 0.86, -63.0, -0.15, 'CSE 445 // WS NODE');
   addKeyboard(-3.7, 0.86, -62.66, 0);
   addChair(-3.55, -61.85, Math.PI + 0.28);
-  addTrashBin(4.9, -54.0, -Math.PI * 0.75, 'RECYCLE');
   addCableBundle(-2.2, -62.7, 1.8, 0.3);
   addServerRack(4.6, -63.0, -Math.PI * 0.8);
   await step('Skills workshop');
@@ -2290,7 +2352,9 @@ export async function build(sc, hk, step, renderer) {
   addStickyNote(-3.98, 1.72, -70.4, Math.PI / 2, 'SHIP', 'UE5.8 PR', '#fcee4a');
   addStickyNote(-3.98, 1.50, -70.18, Math.PI / 2, 'FIX', 'BUG #42', '#00f0ff');
   addPlanter(3.15, -72.85);
-  addTrashBin(-3.18, -70.55, Math.PI / 2, 'TRASH');
+  // 1 Trash bin tucked cleanly into Contact Office NW corner + wall vent
+  addTrashBin(-3.52, -73.38, Math.PI * 0.25, 'TRASH');
+  addWallVent(3.94, -64.8, -Math.PI / 2);
 
   // Printed business card stack in beveled dark-steel holder
   const cardTray = box(0.28, 0.032, 0.18, mat.steel, -1.0, 0.82, -70.55);
@@ -2400,7 +2464,39 @@ export async function build(sc, hk, step, renderer) {
         p.dip = Math.max(0, p.dip - dt * 6.5);
         p.flash = Math.max(0, p.flash - dt * 4.0);
         p.cap.position.y = p.restY - p.dip * 0.022;
-        p.capMat.emissiveIntensity = 0.22 + p.flash * 0.65;
+        p.capMat.emissiveIntensity = 0.28 + p.flash * 0.65;
+        if (p.sideMat) p.sideMat.emissiveIntensity = 0.24 + p.flash * 0.65;
+      }
+    }
+    // Rare scurrying cyber-rats popping out of wall vents along baseboards
+    if (!REDUCED) {
+      for (let i = 0; i < rats.length; i++) {
+        const r = rats[i];
+        if (r.state === 'HIDDEN') {
+          r.timer -= dt;
+          if (r.timer <= 0) {
+            r.state = 'PEEK'; r.t = 0; r.g.visible = true;
+            r.g.position.set(r.sx, 0.01, r.sz);
+            r.g.lookAt(r.ex, 0.01, r.ez);
+          }
+        } else if (r.state === 'PEEK') {
+          r.t += dt;
+          // Tiny cautious peek out from the vent before darting
+          r.g.position.x = r.sx + Math.sin(r.t * 14) * 0.012;
+          if (r.t > 1.4) { r.state = 'SCURRY'; r.t = 0; r.dur = 2.6 + rnd() * 1.4; }
+        } else if (r.state === 'SCURRY') {
+          r.t += dt;
+          const u = Math.min(1, r.t / r.dur);
+          const wx = r.sx + (r.ex - r.sx) * u + Math.sin(u * 26) * 0.08;
+          const wz = r.sz + (r.ez - r.sz) * u;
+          const hop = Math.abs(Math.sin(u * 38)) * 0.018;
+          r.g.position.set(wx, hop, wz);
+          r.g.lookAt(r.ex, hop, r.ez);
+          if (u >= 1) {
+            r.state = 'HIDDEN'; r.g.visible = false;
+            r.timer = 18 + rnd() * 24;
+          }
+        }
       }
     }
     // Damped spring trash-bin swing lids
