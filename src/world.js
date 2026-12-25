@@ -824,54 +824,70 @@ function buildSurfboard(x, z, rotY, metalMaps) {
   return board;
 }
 
-function addMediaBay(item, x, y, z, ry, w, h, idx = 0) {
+function addMediaBay(item, x, y, z, ry, w, h, idx = 0, vAniso = 8) {
   const isFinal = idx >= 2;
   const colHex = isFinal ? ACC : CY;
   const fx = Math.sin(ry), fz = Math.cos(ry);
-  sBox(w + 0.20, h + 0.20, 0.10, 'steel', x - fx * 0.035, y, z - fz * 0.035, 0, ry, 0);
-  sBox(w + 0.16, 0.034, 0.05, isFinal ? 'acc' : 'cyan', x + fx * 0.018, y + h / 2 + 0.075, z + fz * 0.018, 0, ry, 0);
+  sBox(w + 0.22, h + 0.22, 0.08, 'steel', x - fx * 0.04, y, z - fz * 0.04, 0, ry, 0);
+  sBox(w + 0.16, 0.034, 0.05, isFinal ? 'acc' : 'cyan', x + fx * 0.022, y + h / 2 + 0.085, z + fz * 0.022, 0, ry, 0);
 
-  const { c, g } = makeCanvas(512, 320);
-  g.fillStyle = '#0d1320'; g.fillRect(0, 0, 512, 320);
-  g.strokeStyle = colHex; g.lineWidth = 4; g.strokeRect(14, 14, 484, 292);
-  g.fillStyle = colHex; g.font = `700 18px ${M}`; g.fillText(`[ ${item.slot || 'VIDEO SHOWCASE'} ]`, 32, 60);
-  g.fillStyle = '#f5f2e9'; g.font = `700 28px ${H}`; g.fillText(item.title, 32, 108, 448);
-  g.fillStyle = '#cdd6e4'; g.font = `600 15px ${M}`; g.fillText(item.subtitle, 32, 142, 448);
-  g.fillStyle = '#b4bfd0'; g.font = `14px ${M}`; g.fillText('Press E to watch with audio', 32, 268);
+  const { c, g } = makeCanvas(640, 400);
+  g.fillStyle = '#0d1320'; g.fillRect(0, 0, 640, 400);
+  g.strokeStyle = colHex; g.lineWidth = 4; g.strokeRect(14, 14, 612, 372);
+  g.fillStyle = colHex; g.font = `700 22px ${M}`; g.fillText(`[ ${item.slot || 'VIDEO SHOWCASE'} ]`, 36, 68);
+  g.fillStyle = '#f5f2e9'; g.font = `700 32px ${H}`; g.fillText(item.title, 36, 124, 568);
+  g.fillStyle = '#cdd6e4'; g.font = `600 18px ${M}`; g.fillText(item.subtitle, 36, 162, 568);
+  g.fillStyle = '#b4bfd0'; g.font = `16px ${M}`; g.fillText('Press E to watch full-screen with audio', 36, 336);
 
-  const screenMat = new THREE.MeshBasicMaterial({ map: makeDataTex(c, true, false), polygonOffset: true, polygonOffsetFactor: -2 });
+  // toneMapped: false keeps video captures razor-crisp, true-color & un-washed under ACES Filmic!
+  const screenMat = new THREE.MeshBasicMaterial({ map: makeDataTex(c, true, false), toneMapped: false });
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenMat);
-  screen.position.set(x + fx * 0.03, y, z + fz * 0.03);
+  screen.position.set(x + fx * 0.042, y, z + fz * 0.042);
   screen.rotation.y = ry;
   scene.add(screen);
 
   if (item.type === 'image') {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso; tex.needsUpdate = true;
+      const tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = vAniso; tex.needsUpdate = true;
       screenMat.map = tex; screenMat.needsUpdate = true;
     };
     img.src = item.src;
   } else if (item.type === 'video') {
     const vid = document.createElement('video');
-    vid.src = item.src; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.crossOrigin = 'anonymous';
+    vid.src = item.src; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
     vid.addEventListener('canplay', () => {
       vid.play().catch(() => {});
-      const vtex = new THREE.VideoTexture(vid); vtex.colorSpace = THREE.SRGBColorSpace;
-      screenMat.map = vtex; screenMat.needsUpdate = true;
+      // Preserve native video aspect ratio inside the bay so UI text never stretches
+      if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+        const va = vid.videoWidth / vid.videoHeight, ba = w / h;
+        if (va > ba) screen.scale.set(1, ba / va, 1);
+        else screen.scale.set(va / ba, 1, 1);
+      }
+      const vtex = new THREE.VideoTexture(vid);
+      vtex.colorSpace = THREE.SRGBColorSpace;
+      vtex.minFilter = THREE.LinearFilter;
+      vtex.magFilter = THREE.LinearFilter;
+      vtex.generateMipmaps = false;
+      vtex.anisotropy = vAniso;
+      screenMat.map = vtex;
+      screenMat.needsUpdate = true;
     }, { once: true });
     vid.load();
   }
 
-  plaque(x + fx * 0.014, y - h / 2 - 0.44, z + fz * 0.014, ry, w, 0.56, item.title, item.subtitle + '  //  Press E to watch with audio', isFinal ? ACC : CY);
+  plaque(x + fx * 0.02, y - h / 2 - 0.44, z + fz * 0.02, ry, w, 0.56, item.title, item.subtitle + '  //  Press E to watch with audio', isFinal ? ACC : CY);
   act(screen, `Watch ${item.title} (full-screen video)`, () => hooks.media(item));
 }
 
 export async function build(sc, hk, step, renderer) {
   scene = sc; hooks = hk;
   list.length = 0; clearCollision();
-  // Cap anisotropy at 4 to keep texture-sampling bandwidth friendly on laptop integrated GPUs
-  maxAniso = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 4;
+  // Cap anisotropy at 4 on world tiling; allow up to 8 on hero video bays for crisp UI text
+  const rawMaxAniso = renderer ? renderer.capabilities.getMaxAnisotropy() : 4;
+  maxAniso = Math.min(4, rawMaxAniso);
+  const videoAniso = Math.min(8, rawMaxAniso);
 
   scene.background = new THREE.Color(0x101829);
   scene.fog = new THREE.FogExp2(0x141d30, 0.0085);
@@ -1385,7 +1401,7 @@ export async function build(sc, hk, step, renderer) {
   const ledPos = [];
   function addCeiling(x0, x1, z0, z1, h, cyanTrim = false) {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    sBox(w, 0.16, d, 'dark', cx, h + 0.08, cz);
+    sBox(w - 0.04, 0.16, d - 0.04, 'dark', cx, h + 0.08, cz);
     for (let z = z0 + 2; z < z1 - 0.5; z += 3.2) sBox(w - 0.2, 0.12, 0.16, 'trim', cx, h - 0.06, z);
     for (let z = z0 + 1.8; z < z1 - 1.2; z += 3.6) {
       const pw = Math.min(w * 0.56, 3.2);
@@ -1393,8 +1409,8 @@ export async function build(sc, hk, step, renderer) {
       sBox(pw, 0.035, 0.32, 'ceilPanel', cx, h - 0.035, z);
       sBox(pw + 0.14, 0.028, 0.038, cyanTrim ? 'cyan' : 'amber', cx, h - 0.052, z + 0.22);
     }
-    sBox(0.55, 0.32, d - 0.4, 'duct', x0 + 0.7, h - 0.22, cz);
-    sCyl(0.055, 0.055, d - 0.4, 6, 'steel', x1 - 0.55, h - 0.18, cz, Math.PI / 2, 0, 0);
+    sBox(0.55, 0.32, Math.max(0.2, d - 0.4), 'duct', x0 + 0.7, h - 0.22, cz);
+    sCyl(0.055, 0.055, Math.max(0.2, d - 0.4), 6, 'steel', x1 - 0.55, h - 0.18, cz, Math.PI / 2, 0, 0);
   }
 
   function addFloor(x0, x1, z0, z1, useDeck = false) {
@@ -1439,16 +1455,18 @@ export async function build(sc, hk, step, renderer) {
     sSolid(sw, h, T, 'wall', x0 + sw / 2, h / 2, zz);
     sSolid(sw, h, T, 'wall', x1 - sw / 2, h / 2, zz);
     sBox(3, h - 2.75, T, 'wall', cx, 2.75 + (h - 2.75) / 2, zz);
-    sBox(0.14, 2.75, T + 0.08, 'steel', cx - 1.5, 1.375, zz);
-    sBox(0.14, 2.75, T + 0.08, 'steel', cx + 1.5, 1.375, zz);
-    sBox(3.2, 0.14, T + 0.08, 'steel', cx, 2.75, zz);
-    sBox(0.075, 2.68, 0.05, 'neonHousing', cx - 1.43, 1.35, z - dir * 0.012);
-    sBox(0.075, 2.68, 0.05, 'neonHousing', cx + 1.43, 1.35, z - dir * 0.012);
-    sBox(2.94, 0.075, 0.05, 'neonHousing', cx, 2.68, z - dir * 0.012);
-    sBox(0.04, 2.65, 0.04, neonMat, cx - 1.43, 1.35, z - dir * 0.03);
-    sBox(0.04, 2.65, 0.04, neonMat, cx + 1.43, 1.35, z - dir * 0.03);
-    sBox(2.9, 0.04, 0.04, neonMat, cx, 2.68, z - dir * 0.03);
-    addHazard(cx, z - dir * 0.18, 2.85, 0.34, 0);
+    // Keep doorframe steel strictly within its own room's Z slab so shared doorways never z-fight!
+    const fz = z + dir * (T / 2 + 0.01);
+    sBox(0.14, 2.75, T - 0.01, 'steel', cx - 1.5, 1.375, fz);
+    sBox(0.14, 2.75, T - 0.01, 'steel', cx + 1.5, 1.375, fz);
+    sBox(3.16, 0.14, T - 0.01, 'steel', cx, 2.75, fz);
+    sBox(0.075, 2.68, 0.04, 'neonHousing', cx - 1.43, 1.35, z - dir * 0.018);
+    sBox(0.075, 2.68, 0.04, 'neonHousing', cx + 1.43, 1.35, z - dir * 0.018);
+    sBox(2.94, 0.075, 0.04, 'neonHousing', cx, 2.68, z - dir * 0.018);
+    sBox(0.04, 2.65, 0.04, neonMat, cx - 1.43, 1.35, z - dir * 0.036);
+    sBox(0.04, 2.65, 0.04, neonMat, cx + 1.43, 1.35, z - dir * 0.036);
+    sBox(2.9, 0.04, 0.04, neonMat, cx, 2.68, z - dir * 0.036);
+    addHazard(cx, z - dir * 0.22, 2.85, 0.34, 0);
   }
 
   function addBaseboards(x0, x1, z0, z1, skipEast = false, skipWest = false) {
@@ -1510,12 +1528,12 @@ export async function build(sc, hk, step, renderer) {
     cityGroup.add(shaft);
     sBox(s.w + 0.35, 0.38, s.d + 0.35, 'steel', s.x, -0.34, s.z);
   }
-  sBox(10.8, 0.25, 10.6, 'dark', 0, 5.22, -5);
-  sBox(14.8, 0.25, 16.6, 'dark', 0, 5.22, -18);
-  sBox(5.0,  0.25, 4.4,  'dark', 0, 3.62, -28);
-  sBox(22.8, 0.28, 22.6, 'dark', 0, 6.42, -41);
-  sBox(12.8, 0.25, 12.6, 'dark', 0, 4.72, -58);
-  sBox(8.8,  0.25, 10.6, 'dark', 0, 4.02, -69);
+  sBox(10.8, 0.25, 10.26, 'dark', 0, 5.22, -4.85);
+  sBox(14.8, 0.25, 15.96, 'dark', 0, 5.22, -18);
+  sBox(5.0,  0.25, 3.36,  'dark', 0, 3.62, -28);
+  sBox(22.8, 0.28, 21.96, 'dark', 0, 6.42, -41);
+  sBox(12.8, 0.25, 11.40, 'dark', 0, 4.72, -58);
+  sBox(8.8,  0.25, 9.98,  'dark', 0, 4.02, -69.29);
 
   // 200 Skyline Towers (MeshLambertMaterial — ultra-cheap shading!)
   const towerMat = new THREE.MeshLambertMaterial({
@@ -1732,7 +1750,7 @@ export async function build(sc, hk, step, renderer) {
   neonLabel('PROJECTS', 0, 2.86, -25.78, 0, CY, 1.9, 0.30, null, bounceGroup, glowTex);
 
   const bayZs = [-12.4, -16.15, -19.9, -23.65];
-  C.unomiMedia.slice(0, 4).forEach((item, idx) => addMediaBay(item, -6.92, 2.38, bayZs[idx], Math.PI / 2, 3.1, 1.88, idx));
+  C.unomiMedia.slice(0, 4).forEach((item, idx) => addMediaBay(item, -6.92, 2.38, bayZs[idx], Math.PI / 2, 3.1, 1.88, idx, videoAniso));
 
   act(plaque(-4.35, 1.88, -10.34, Math.PI, 3.85, 2.25, 'External AI Server Architecture', [
     'Heavyweight speech ML cannot stall Unreal Editor or bloat the C++ plugin.',
@@ -1989,12 +2007,12 @@ export async function build(sc, hk, step, renderer) {
     }
   });
 
-  // Transition corridor
+  // Transition corridor — inset strictly between z=-29.68 and z=-26.32 so walls & ceiling NEVER poke into UNOMi/Project Hall!
   addFloor(-2.2, 2.2, -30, -26);
-  addCeiling(-2.2, 2.2, -30, -26, 3.4, true);
-  sSolid(0.28, 3.4, 4, 'wall', -2.34, 1.7, -28);
-  addWindowWallX(2.2, -30, -26, 3.4, -29.4, -26.6, 1.3, 2.5, 1, false);
-  addBaseboards(-2.2, 2.2, -30, -26, false, false);
+  addCeiling(-2.2, 2.2, -29.68, -26.32, 3.4, true);
+  sSolid(0.28, 3.4, 3.36, 'wall', -2.34, 1.7, -28);
+  addWindowWallX(2.2, -29.68, -26.32, 3.4, -29.2, -26.8, 1.3, 2.5, 1, false);
+  addBaseboards(-2.2, 2.2, -29.68, -26.32, false, false);
   plaque(-2.05, 1.68, -28.0, Math.PI / 2, 2.8, 1.5, 'Arizona State University // Expected 2027', [C.edu.degree, 'Senior standing. Capstone CSE 485 (UNOMi).'], CY);
   await step('UNOMi Showcase');
 
