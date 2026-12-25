@@ -160,7 +160,7 @@ export class UI {
       <div class="rbar">
         <div class="rfields">
           <label>Phone <input id="rphone" type="text" placeholder="(555) 123-4567" value="${this.rOpts.phone.replace(/"/g, '&quot;')}"></label>
-          <label>Location <input id="rloc" type="text" placeholder="Tempe, AZ (Open to Relocation)" value="${this.rOpts.loc.replace(/"/g, '&quot;')}"></label>
+          <label>Location <input id="rloc" type="text" placeholder="South Pasadena, CA (Open to Relocation)" value="${this.rOpts.loc.replace(/"/g, '&quot;')}"></label>
           <label>Work Auth <input id="rauth" type="text" placeholder="Optional (e.g. Authorized to work in the U.S.)" value="${this.rOpts.auth.replace(/"/g, '&quot;')}"></label>
         </div>
         <div class="ractions">

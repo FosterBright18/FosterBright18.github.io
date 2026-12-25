@@ -19,10 +19,13 @@ export class Presence {
     const badge = document.querySelector('#online');
     if (badge) badge.style.zIndex = '36';
 
-    this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e252e, roughness: 0.4, metalness: 0.5 });
-    this.visorMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.45, 1.32), toneMapped: false });
-    this.trimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.50, 0.14), toneMapped: false });
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x3dffe3, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+    this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.58, metalness: 0.18 });
+    this.skinMat = new THREE.MeshStandardMaterial({ color: 0xc9a38b, roughness: 0.68, metalness: 0.04 });
+    this.hairMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.72, metalness: 0.08 });
+    this.pantsMat = new THREE.MeshStandardMaterial({ color: 0x1a1f29, roughness: 0.76, metalness: 0.08 });
+    this.visorMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 1.65, 1.85), toneMapped: false });
+    this.trimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.48, 0.12), toneMapped: false });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
 
     if (this.url.startsWith('https://')) this.connectFirebase();
     else if (this.url.startsWith('ws://') || this.url.startsWith('wss://')) this.connectWs();
@@ -116,16 +119,37 @@ export class Presence {
 
   makeAvatar() {
     const g = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.94, 12), this.bodyMat);
-    torso.position.y = 0.88; g.add(torso);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.05, 12), this.trimMat);
-    collar.position.y = 1.32; g.add(collar);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), this.bodyMat);
-    head.position.y = 1.56; g.add(head);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.09), this.visorMat);
-    visor.position.set(0, 1.57, -0.13); g.add(visor);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.33, 18), this.ringMat);
-    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.03; g.add(halo);
+    // Legs (subtle athletic stance)
+    for (const sx of [-0.095, 0.095]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.72, 8), this.pantsMat);
+      leg.position.set(sx, 0.36, 0); g.add(leg);
+    }
+    // Tapered jacket torso + broad shoulders
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.18, 10), this.pantsMat);
+    pelvis.position.set(0, 0.76, 0); pelvis.scale.set(1.12, 1, 0.78); g.add(pelvis);
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.145, 0.54, 10), this.bodyMat);
+    torso.position.set(0, 1.10, 0); torso.scale.set(1.15, 1, 0.76); g.add(torso);
+    // Jacket high collar & Night City accent seam
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.075, 10), this.trimMat);
+    collar.position.set(0, 1.38, 0); g.add(collar);
+    // Arms angled slightly out from shoulders
+    for (const sx of [-1, 1]) {
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 6), this.bodyMat);
+      sh.position.set(sx * 0.25, 1.29, 0); g.add(sh);
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.044, 0.52, 8), this.bodyMat);
+      arm.position.set(sx * 0.27, 1.03, -0.02); arm.rotation.z = sx * 0.08; g.add(arm);
+    }
+    // Neck + sculpted head + hair cap + sleek cyber visor
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.11, 8), this.skinMat);
+    neck.position.set(0, 1.43, 0); g.add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), this.skinMat);
+    head.position.set(0, 1.56, 0); head.scale.set(0.86, 1.08, 0.96); g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), this.hairMat);
+    hair.position.set(0, 1.575, 0.012); hair.scale.set(0.89, 1.06, 0.99); g.add(hair);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.042, 0.065), this.visorMat);
+    visor.position.set(0, 1.565, -0.095); g.add(visor);
+    const halo = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 18), this.ringMat);
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.025; g.add(halo);
     this.scene.add(g);
     return g;
   }

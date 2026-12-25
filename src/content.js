@@ -3,7 +3,7 @@
 export const C = {
   name: 'Foster Bright',
   title: 'Software Engineer & Game Systems Developer',
-  loc: 'Tempe, Arizona',
+  loc: 'South Pasadena, California',
   phone: '(323) 804-3126',
   gh: 'https://github.com/FosterBright18',
   site: 'https://fosterbright18.github.io/',
@@ -13,7 +13,7 @@ export const C = {
   multiplayerWs: 'https://mywesbite-60d3a-default-rtdb.firebaseio.com',
   summary: 'Computer Science (Software Engineering) senior at Arizona State University. I build Unreal Engine 5.8 C++ editor plugins communicating with external AI inference servers (UNOMi Emotion Engine), real-time multiplayer networking, marine forecast analytics, and audio DSP tooling.',
   facts: [
-    ['Location', 'Tempe, Arizona'],
+    ['Location', 'South Pasadena, California'],
     ['Graduation', 'Expected 2027 (B.S. Computer Science, Software Engineering, ASU)'],
     ['Role interests', 'Software Engineering, Game Systems & Tools'],
     ['Availability', 'May 2027'],
