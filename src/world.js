@@ -91,7 +91,6 @@ export async function build(scene, hooks, step, renderer) {
   for (const n of ['hull', 'entry', 'unomi', 'corridor', 'project', 'skills', 'contact']) {
     rooms[n] = new Room(n, scene); atlases[n] = new Atlas(n, renderer, signAniso);
   }
-  const envAtlas = new Atlas('skyline', renderer, signAniso);
   let cur = rooms.entry, atlas = atlases.entry, frame = null, layer = 'props';
   const inRoom = n => { cur = rooms[n]; atlas = atlases[n]; };
   const F = m => frame ? m.premultiply(frame) : m;
@@ -585,24 +584,6 @@ export async function build(scene, hooks, step, renderer) {
     m.computeBoundingSphere(); m.name = 'hedge'; scene.add(m);
   }
 
-  const bbGroup = new THREE.Group(); scene.add(bbGroup);
-  for (const b of [
-    { x: 36, y: 12, z: -40, ry: -PI / 2, w: 17, h: 8.5, title: 'SECTOR // 09', sub: 'NIGHT TRANSIT', col: YEL, accent: MAG },
-    { x: -34, y: 14, z: -42, ry: PI / 2, w: 16, h: 8.0, title: 'SIGNAL 04', sub: 'MARINE TELEMETRY', col: CY, accent: ACC },
-    { x: 32, y: 9, z: -15, ry: -PI / 2, w: 15, h: 7.5, title: 'KINETIC GRID', sub: 'SKYWAY LEVEL 18', col: MAG, accent: CY },
-    { x: 28, y: 10, z: -70, ry: -PI * 0.62, w: 13, h: 6.5, title: 'NODE 18', sub: 'AFTER DARK', col: CY, accent: YEL }
-  ]) {
-    const m = xform(b.x, b.y, b.z, 0, b.ry);
-    envAtlas.add(b.w, b.h, (g, cw, ch) => {
-      card(g, cw, ch, b.col, 34);
-      g.fillStyle = INK; g.font = `600 58px ${SANS}`; g.fillText(b.title, 38, 122); g.fillStyle = BODY; g.font = `400 25px ${SANS}`; g.fillText(b.sub, 38, 166);
-      g.fillStyle = b.accent; rr(g, 38, 188, 96, 10, 5); g.fill();
-    }, m, 512, 256);
-    structure(() => {
-      emit(bevelBox(b.w + 0.5, b.h + 0.5, 0.3, 0.12), SLAB_KEY[b.col], b.x - Math.sin(b.ry) * 0.18, b.y, b.z - Math.cos(b.ry) * 0.18, 0, b.ry);
-      sCyl(0.16, 0.22, b.y - WATER_Y, 10, 'trim', b.x - Math.sin(b.ry) * 0.4, (b.y + WATER_Y) / 2, b.z - Math.cos(b.ry) * 0.4);
-    });
-  }
   await step('City skyline');
 
   /* =========================================================================
@@ -997,42 +978,149 @@ export async function build(scene, hooks, step, renderer) {
     p.needsUpdate = n.needsUpdate = true;
   });
 
-  // EAST FLANK: Web Audio Rhythm Generator booth
-  const rbX = 7.4, rbZ = -42.6;
+  // EAST FLANK: Frogify station. The counter is a small pond whose frogs hop to the same chart the big screen plays.
+  const rbX = 7.4, rbZ = -42.6, FROG = C.projects[2];
   sSolid(3.3, 2.9, 0.24, 'pot', rbX, 1.45, rbZ - 1.55); sSolid(0.24, 2.9, 3.0, 'pot', rbX - 1.58, 1.45, rbZ); sSolid(0.24, 2.9, 3.0, 'pot', rbX + 1.58, 1.45, rbZ);
-  sBox(3.5, 0.18, 3.3, 'black', rbX, 2.98, rbZ); sBox(3.52, 0.04, 3.32, 'mag', rbX, 2.87, rbZ); sBox(2.6, 0.05, 0.06, 'mag', rbX, 2.82, rbZ);
-  for (const s of [-1, 1]) sCyl(0.03, 0.03, 2.8, 10, 'mag', rbX + s * 1.58, 1.42, rbZ + 1.51);
+  sBox(3.5, 0.18, 3.3, 'leafDeep', rbX, 2.98, rbZ); sBox(3.52, 0.04, 3.32, 'yellow', rbX, 2.87, rbZ); sBox(3.0, 0.03, 2.9, 'trim', rbX, 2.845, rbZ); sBox(2.6, 0.03, 0.10, 'ceilPanel', rbX, 2.825, rbZ);
+  for (const s of [-1, 1]) sCyl(0.03, 0.03, 2.8, 10, 'yellow', rbX + s * 1.58, 1.42, rbZ + 1.51);
   addContactShadow(rbX, rbZ + 0.85, 2.8, 1.2, 0.58);
   addCableBundle(rbX, rbZ - 2.3, 1.2, PI / 2);
 
-  const hw = screen(2.55, 2.05, 320, 256, rbX, 1.52, rbZ - 1.40), hg = hw.userData.g;
-  sBox(2.67, 2.17, 0.03, 'black', rbX, 1.52, rbZ - 1.42);
-  const notes = Array.from({ length: 28 }, (_, i) => [i * 0.72, rnd() * 4 | 0]);
-  act(hw, 'PLAY Web Audio Rhythm Generator (live iframe)', () => hooks.play(2));
-  act(plaque(rbX - 1.76, 1.65, rbZ, -PI / 2, 2.2, 1.85, C.projects[2].name, [
-    'Pipeline: ' + C.projects[2].flow.join(' -> '), '', 'Press E for full Case Study.', 'Step inside booth & press E on screen to PLAY.'
-  ], MAG), 'Read Rhythm Generator case study', () => hooks.project(2));
-  sSolid(2.1, 0.9, 0.48, 'desk', rbX, 0.45, rbZ + 0.85); sBox(2.14, 0.03, 0.52, 'steel', rbX, 0.90, rbZ + 0.85);
-  addTactileButton(0.24, 0.18, 0.055, 'AUDIO', ACC, rbX, 0.92, rbZ + 0.96, 0, () => {
-    const on = audio.synth(!audio.isLoop());
-    hooks.toast(on ? 'Synth loop ON — live FFT analyser driving lanes' : 'Synth loop OFF');
-  }, 'Start or stop live Web Audio synth analyser');
+  const ball = (r, sx, sy, sz, a = 18, b = 12) => new THREE.SphereGeometry(r, a, b).scale(sx, sy, sz);
+  // Frog facing +z, feet at y = 0; k = body radius
+  const frogGeo = (k, skin, spots) => {
+    const p = [
+      [ball(k, 1.06, 0.80, 0.98, 24, 16), skin, 0, k * 0.80, 0], [ball(k * 0.62, 1.12, 0.74, 0.9, 24, 16), 'petal', 0, k * 0.50, k * 0.46],
+      [new THREE.TorusGeometry(1, 0.02, 6, 28, 1.9).rotateZ((PI - 1.9) / 2).rotateX(PI / 2).scale(k * 1.03, k, k * 0.955), 'eye', 0, k * 1.02, 0]
+    ];
+    for (const s of [-1, 1]) p.push(
+      [ball(k * 0.36, 1, 1, 0.9), skin, s * k * 0.52, k * 1.42, k * 0.34], [ball(k * 0.27, 1, 1, 1), 'eye', s * k * 0.56, k * 1.46, k * 0.47],
+      [ball(k * 0.075, 1, 1, 1, 8, 6), 'pot', s * k * 0.56 - k * 0.07, k * 1.57, k * 0.70],
+      [ball(k * 0.50, 0.72, 0.80, 1.1), skin, s * k * 0.98, k * 0.42, -k * 0.16], [ball(k * 0.30, 1.1, 0.34, 1.5, 12, 8), skin, s * k * 1.08, k * 0.10, k * 0.36, 0, s * 0.5],
+      [ball(k * 0.24, 1.1, 0.40, 1.4, 12, 8), 'petal', s * k * 0.50, k * 0.10, k * 0.86, 0, s * 0.25]
+    );
+    if (spots) for (const [x, y, z, r] of [[-0.30, 1.50, -0.34, 0.20], [0.34, 1.46, -0.42, 0.24], [0.02, 1.36, -0.74, 0.20], [-0.80, 1.10, -0.44, 0.18], [0.84, 1.06, -0.36, 0.16]]) p.push([ball(k * r, 1, 0.55, 1, 10, 8), 'frogSpot', x * k, y * k, z * k]);
+    return glossGroup(p);
+  };
+  const padGeo = r => { // notched leaf with a raised rim and veins
+    const p = [[new THREE.CylinderGeometry(r, r * 0.95, r * 0.06, 32, 1, false, 0.28, PI * 2 - 0.56), 'leaf'], [new THREE.TorusGeometry(r * 0.98, r * 0.035, 6, 36, PI * 2 - 0.56).rotateX(PI / 2).rotateY(PI * 0.5 - 0.28), 'yellow', 0, r * 0.03, 0]];
+    for (let i = 0; i < 8; i++) { const a = 0.62 + i * 0.72; p.push([new THREE.BoxGeometry(r * 0.03, r * 0.02, r * 0.78), 'leafDeep', Math.sin(a) * r * 0.46, r * 0.036, Math.cos(a) * r * 0.46, 0, a]); }
+    return glossGroup(p);
+  };
+  const lilyGeo = r => {
+    const p = [[ball(r * 0.24, 1, 0.8, 1, 12, 8), 'amber', 0, r * 0.22, 0]];
+    for (const [n, tilt, d, y] of [[8, 1.12, 0.56, 0.16], [6, 0.66, 0.34, 0.32]]) for (let i = 0; i < n; i++) {
+      const a = i / n * PI * 2 + (n === 6 ? 0.4 : 0);
+      p.push([ball(r * 0.46, 0.42, 1, 0.14, 10, 8).applyMatrix4(xform(0, 0, 0, tilt)).applyMatrix4(xform(Math.sin(a) * d * r, y * r, Math.cos(a) * d * r, 0, a)), 'petal']);
+    }
+    return glossGroup(p);
+  };
+  const put = (g, ...t) => cur.push('props', g.applyMatrix4(at(...t)));
+
+  // Roof: one big frog on a lilypad
+  put(padGeo(1.0), rbX, 3.13, rbZ + 0.72, 0, 2.5); put(frogGeo(0.62, 'frogGreen', true), rbX, 3.16, rbZ + 0.86);
+  put(padGeo(0.50), rbX + 1.22, 3.10, rbZ + 1.02, 0, 0.6); put(lilyGeo(0.36), rbX + 1.22, 3.13, rbZ + 1.02); put(padGeo(0.42), rbX - 1.26, 3.10, rbZ + 1.10, 0, -1.2);
+  neonLabel('FROGIFY', rbX, 2.98, rbZ + 1.665, 0, YEL, 1.5, 0.32);
+
+  const hw = screen(2.55, 2.05, 448, 360, rbX, 1.52, rbZ - 1.40), hg = hw.userData.g;
+  sBox(2.67, 2.17, 0.03, 'leafDeep', rbX, 1.52, rbZ - 1.42);
+  act(hw, 'PLAY Frogify (live iframe)', () => hooks.play(2));
+  act(plaque(rbX - 1.76, 1.65, rbZ, -PI / 2, 2.2, 1.85, FROG.name, [
+    'Pipeline: ' + FROG.flow.join(' -> '), '', 'Press E for full Case Study.', 'Step inside booth & press E on screen to PLAY.'
+  ], YEL), 'Read Frogify case study', () => hooks.project(2));
+
+  // Counter pond
+  const cz = rbZ + 0.85, laneX = [-0.84, -0.44, 0.44, 0.84];
+  sSolid(2.1, 0.9, 0.48, 'desk', rbX, 0.45, cz);
+  sBox(2.14, 0.05, 0.05, 'steel', rbX, 0.92, cz + 0.235); sBox(2.14, 0.05, 0.05, 'steel', rbX, 0.92, cz - 0.235); for (const s of [-1, 1]) sBox(0.05, 0.05, 0.52, 'steel', rbX + s * 1.045, 0.92, cz);
+  sBox(2.06, 0.03, 0.44, 'pond', rbX, 0.905, cz);
+  const frogs = ['frogGreen', 'frogGold', 'frogCoral', 'frogBlue'].map((skin, i) => {
+    put(padGeo(0.175), rbX + laneX[i], 0.928, cz - 0.01, 0, 2.4 + i * 0.9);
+    sign(0.075, 0.075, (g, w, h) => { g.fillStyle = '#0c4a45'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${h * 0.62}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DFJK'[i], w / 2, h * 0.54); }, rbX + laneX[i], 0.972, cz + 0.19, 0, { rx: -0.9, cw: 64, ch: 64 });
+    const m = new THREE.Mesh(frogGeo(0.105, skin, false), glossMat); m.position.set(rbX + laneX[i], 0.935, cz - 0.02); m.castShadow = false; m.name = 'frog'; cur.inner.add(m);
+    return m;
+  });
+  put(lilyGeo(0.085), rbX - 0.64, 0.925, cz - 0.15); put(lilyGeo(0.075), rbX + 0.64, 0.925, cz - 0.15);
+  sBox(0.34, 0.03, 0.30, 'steel', rbX, 0.92, cz + 0.06);
+
+  // Notes: the shipped beatmap while its song plays, otherwise a quiet looping pattern
+  const idle = Array.from({ length: 24 }, (_, i) => ({ time: i * 0.62 + 0.3, lane: [0, 2, 1, 3, 0, 3, 1, 2][(i + (i >> 3)) % 8] })), IDLE_LEN = 24 * 0.62;
+  let chart = null, loadingSong = false;
+  addTactileButton(0.24, 0.18, 0.055, 'AUDIO', ACC, rbX, 0.935, cz + 0.08, 0, () => {
+    if (loadingSong) return;
+    if (audio.isLoop()) { audio.stopSong(); hooks.toast('Frogify song OFF'); return; }
+    loadingSong = true; hooks.toast('Loading ' + FROG.song.title + '...');
+    audio.playSong(FROG.demo, FROG.song)
+      .then(n => { if (n) { chart = n; hooks.toast(FROG.song.title + ' ON — frogs hop to the real beatmap'); } })
+      .catch(err => { console.warn('[frogify] song unavailable', err); hooks.toast('Could not load the song. Press E on the screen to play Frogify.'); })
+      .finally(() => { loadingSong = false; });
+  }, 'Start or stop a Frogify song');
+
+  // Pond backdrop, painted once
+  const pondBG = makeCanvas(448, 360), HIT_Y = 292;
+  const laneAt = (l, k) => 224 + (l - 1.5) * (34 + 66 * k); // k: 0 at the horizon, 1 at the frogs
+  {
+    const g = pondBG.g, l = g.createLinearGradient(0, 0, 0, 360);
+    l.addColorStop(0, '#4d8a72'); l.addColorStop(0.16, '#2f6a5d'); l.addColorStop(0.5, '#1d4d4a'); l.addColorStop(1, '#0f2f31'); g.fillStyle = l; g.fillRect(0, 0, 448, 360);
+    for (let i = 0; i < 90; i++) { const y = 200 + rnd() * 160, r = 6 + rnd() * 14 * (y / 360); g.fillStyle = `rgba(${rnd() < 0.5 ? '10,40,42' : '60,110,100'},0.22)`; g.beginPath(); g.ellipse(rnd() * 448, y, r, r * 0.55, 0, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(190,240,220,0.12)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 40; i++) { const y = 62 + rnd() * 280, x = rnd() * 448, w = 14 + rnd() * 50; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + w / 2, y - 4, x + w, y); g.stroke(); }
+    g.lineCap = 'round';
+    for (let i = 0; i < 46; i++) { const side = i % 2 ? 1 : -1, x = 224 + side * (120 + rnd() * 110), b = 60 + rnd() * 60; g.strokeStyle = rnd() < 0.5 ? '#173f30' : '#2a6143'; g.lineWidth = 1.5 + rnd() * 2.5; g.beginPath(); g.moveTo(x, b); g.quadraticCurveTo(x + side * 3, b * 0.4, x + (rnd() - 0.4) * 22 * side, -8); g.stroke(); }
+    const lily = (x, y, r) => {
+      g.fillStyle = '#6fbf6a'; g.beginPath(); g.ellipse(x, y, r * 1.5, r * 0.62, 0, 0, 7); g.fill();
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; g.save(); g.translate(x + Math.cos(a) * r * 0.42, y - r * 0.24 + Math.sin(a) * r * 0.16); g.rotate(a); g.fillStyle = i % 2 ? '#fff' : '#f3dbe8'; g.beginPath(); g.ellipse(0, 0, r * 0.46, r * 0.17, 0, 0, 7); g.fill(); g.restore(); }
+      g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(x, y - r * 0.28, r * 0.17, 0, 7); g.fill();
+    };
+    lily(60, 130, 18); lily(390, 122, 16); lily(26, 214, 27); lily(424, 206, 25);
+  }
+  const drawPad = (g, x, y, r, col, rim) => {
+    g.fillStyle = 'rgba(4,26,26,0.35)'; g.beginPath(); g.ellipse(x, y + r * 0.16, r * 1.04, r * 0.44, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.ellipse(x, y, r, r * 0.42, 0, 1.75, 1.75 + 5.95); g.closePath(); g.fill(); g.strokeStyle = rim; g.lineWidth = Math.max(1, r * 0.06); g.stroke();
+  };
+  const FROG_HEX = [['#55b948', '#2f7f2c'], ['#f4b41e', '#b57708'], ['#ff8a72', '#c84a38'], ['#2f93ea', '#1558a8']];
+  const drawFrog = (g, x, y, r, [a, b]) => {
+    const l = g.createRadialGradient(x - r * 0.3, y - r * 0.6, r * 0.1, x, y, r * 1.2); l.addColorStop(0, '#fff'); l.addColorStop(0.16, a); l.addColorStop(1, b);
+    g.fillStyle = b; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * r * 0.86, y + r * 0.34, r * 0.34, r * 0.24, 0, 0, 7); g.fill(); }
+    g.fillStyle = l; g.beginPath(); g.ellipse(x, y, r, r * 0.76, 0, 0, 7); g.fill();
+    for (const s of [-1, 1]) {
+      g.fillStyle = a; g.beginPath(); g.arc(x + s * r * 0.5, y - r * 0.56, r * 0.33, 0, 7); g.fill();
+      g.fillStyle = '#10201c'; g.beginPath(); g.arc(x + s * r * 0.52, y - r * 0.56, r * 0.22, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s * r * 0.52 - r * 0.07, y - r * 0.64, r * 0.07, 0, 7); g.fill();
+    }
+    g.strokeStyle = b; g.lineWidth = r * 0.07; g.beginPath(); g.arc(x, y - r * 0.06, r * 0.42, 0.5, 2.64); g.stroke();
+  };
+
+  const LEAD = 2.6, HOP = 0.34, since = new Float32Array(4); // seconds since each lane's last note
   let hwAcc = 1;
   anim.push((t, dt) => {
-    if (hwAcc < 1 && !rooms.project.inner.visible) return;
-    hwAcc += dt; if (hwAcc < 0.066) return; hwAcc = 0;
-    const lv = audio.levels(), pad = 26, lw = (320 - pad * 2) / 4;
-    screenBg(hg, 320, 256);
-    for (let i = 0; i < 4; i++) { hg.globalAlpha = 0.20 + lv[i] * 0.7; hg.fillStyle = i % 2 ? '#2fd0ff' : '#8b98ff'; hg.fillRect(pad + i * lw + 3, 0, lw - 6, 256); }
-    hg.globalAlpha = 1;
-    for (let i = 0; i < notes.length; i++) {
-      const x = pad + notes[i][1] * lw + 8, y = (((REDUCED ? 1.2 : t * 1.3) + notes[i][0] * 1.7) % 6) / 6 * 212;
-      hg.fillStyle = '#c9f3ff'; hg.fillRect(x, y, lw - 16, 11); hg.fillStyle = '#fff'; hg.fillRect(x, y, lw - 16, 5);
+    const first = hwAcc >= 1;
+    if (!first && !rooms.project.inner.visible) return;
+    const live = audio.isLoop() && chart, notes = live ? chart : idle, len = live ? audio.songLength() : IDLE_LEN, now = live ? audio.songTime() : REDUCED ? 0.1 : t % len;
+    since.fill(9);
+    for (let i = 0; i < notes.length; i++) { const d = now - notes[i].time; if (d >= 0 && d < since[notes[i].lane]) since[notes[i].lane] = d; }
+    for (let i = 0; i < 4; i++) {
+      const u = Math.min(1, since[i] / HOP), h = REDUCED ? 0 : Math.sin(u * PI), sq = u >= 1 && !REDUCED ? 1 + Math.sin(t * 2.4 + i) * 0.02 : 1;
+      frogs[i].position.y = 0.935 + h * 0.17; frogs[i].scale.set(1 - h * 0.08, sq + h * 0.14, 1 - h * 0.08);
     }
-    hg.fillStyle = YEL; hg.fillRect(pad, 218, 268, 5);
-    hg.fillStyle = '#fff'; hg.font = `700 17px ${SANS}`;
-    hg.fillText('D', pad + lw * 0.40, 244); hg.fillText('F', pad + lw * 1.40, 244); hg.fillText('J', pad + lw * 2.40, 244); hg.fillText('K', pad + lw * 3.40, 244);
-    hg.font = `600 13px ${SANS}`; hg.fillText(audio.isLoop() ? 'LIVE FFT // E: PLAY' : 'ORANGE: AUDIO // E: PLAY', pad, 17);
+    hwAcc += dt; if (hwAcc < 0.05) return; hwAcc = 0;
+
+    const lv = audio.levels();
+    hg.drawImage(pondBG.c, 0, 0);
+    for (let i = 0; i < notes.length; i++) {
+      let d = notes[i].time - now; if (d < -1) d += len; // wrap, so the loop has no gap
+      if (d < 0 || d > LEAD) continue;
+      const k = Math.pow(1 - d / LEAD, 1.7);
+      drawPad(hg, laneAt(notes[i].lane, k), 92 + (HIT_Y - 92) * k, 9 + 31 * k, '#8fd183', '#d6f5bf');
+    }
+    for (let i = 0; i < 4; i++) {
+      const x = laneAt(i, 1), s = since[i], h = REDUCED ? 0 : Math.sin(Math.min(1, s / HOP) * PI);
+      if (s < 0.7) { hg.strokeStyle = `rgba(200,255,235,${(0.7 * (1 - s / 0.7)).toFixed(2)})`; hg.lineWidth = 2; hg.beginPath(); hg.ellipse(x, HIT_Y + 8, 40 + s * 34, 17 + s * 14, 0, 0, 7); hg.stroke(); }
+      hg.globalAlpha = 0.25 + lv[i] * 0.6; hg.fillStyle = '#c9ffe9'; hg.beginPath(); hg.ellipse(x, HIT_Y + 6, 46, 20, 0, 0, 7); hg.fill(); hg.globalAlpha = 1;
+      drawPad(hg, x, HIT_Y + 6, 42, '#4f9f52', '#a9dd8f'); drawFrog(hg, x, HIT_Y - 12 - h * 40, 26, FROG_HEX[i]);
+      hg.fillStyle = '#eafff6'; hg.font = `700 17px ${SANS}`; hg.textAlign = 'center'; hg.fillText('DFJK'[i], x, 344);
+    }
+    hg.fillStyle = '#fff'; hg.font = `300 40px ${SANS}`; hg.fillText('F R O G I F Y', 224, 48);
+    hg.font = `600 14px ${SANS}`; hg.fillText(live ? FROG.song.title.toUpperCase() + ' // E: PLAY' : 'ORANGE: AUDIO // E: PLAY', 224, 74);
     hw.userData.t.needsUpdate = true;
   });
 
@@ -1063,10 +1151,8 @@ export async function build(scene, hooks, step, renderer) {
   });
   const pads = new THREE.Mesh(mergeGeometries(padTops), deckMat); padTops.forEach(g => g.dispose()); pads.receiveShadow = true; pads.name = 'parkour'; cur.shell.add(fixed(pads));
   addHazard(13.3, -35.8, 2.2, 0.34);
-  neonLabel('SKYWAY PARKOUR // SPACE TO JUMP', 13.3, 2.2, -36.0, 0, CY, 2.9, 0.34);
   {
     const s = parkourPads[8];
-    neonLabel('SUMMIT // LEVEL 19', s.x, s.y + 1.55, s.z - 1.1, 0, YEL, 2.6, 0.38);
     summitBeacon = new THREE.Mesh(gloss(new THREE.OctahedronGeometry(0.32, 0), 'yellow'), glossMat);
     summitBeacon.position.set(s.x, s.y + 0.72, s.z); cur.inner.add(summitBeacon);
     act(summitBeacon, 'Return to Sky Overlook Balcony', () => hooks.toast('Nice climb! Press M to fast-travel or jump down to respawn on the balcony.'));
@@ -1243,7 +1329,6 @@ export async function build(scene, hooks, step, renderer) {
   ledGeo.setAttribute('aLed', new THREE.InstancedBufferAttribute(ledPh, 4)); ledMesh.computeBoundingSphere(); ledMesh.name = 'leds'; scene.add(ledMesh);
 
   for (const n in rooms) { rooms[n].flush(mats); disposables.push(atlases[n].flush(rooms[n].inner)); }
-  disposables.push(envAtlas.flush(bbGroup));
 
   // One static cubemap per room feeds the floor's box-projected reflections. Captured once, never per frame.
   function captureProbes() {

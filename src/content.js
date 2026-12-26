@@ -145,28 +145,30 @@ export const C = {
       data: 'Check cache, otherwise fetch in parallel, normalize the hourly series, run analytics, render ratings and charts, then write results back with a timestamp.'
     },
     {
-      id: 'webaudio-rhythm-generator',
-      name: 'Web Audio Rhythm Beatmap Generator and Visualizer',
-      short: 'Generates playable 4-lane charts from any audio file and plays them on a drift-free highway.',
-      stack: ['Vanilla JavaScript (ES6+)', 'Web Audio API (AudioContext, OfflineAudioContext)', 'FFT DSP', 'HTML5 Canvas'],
-      repo: 'https://github.com/FosterBright18/webaudio-rhythm-generator',
-      demo: 'https://fosterbright18.github.io/webaudio-rhythm-generator/',
+      id: 'frogify',
+      name: 'Frogify',
+      short: 'A 3D lilypad rhythm game: four frogs hop to charts generated from any song you drop in.',
+      stack: ['TypeScript', 'Three.js', 'GLSL', 'Web Audio API', 'Vite', 'Vitest', 'Express'],
+      repo: 'https://github.com/FosterBright18/frogify',
+      demo: 'https://fosterbright18.github.io/frogify/',
+      song: { title: 'Lilypad Bounce', audio: 'songs/lilypad-bounce.wav', chart: 'songs/lilypad-bounce.beatmap.json' },
       bullets: [
-        'Spectral-flux peak detection across sub-bass, mid, and high bands makes 4-lane (D, F, J, K) charts from an upload or a built-in synth track.',
-        'Highway rendering locked to AudioContext.currentTime to prevent audio-visual drift.',
-        'PERFECT window of +/-35 ms, adjustable threshold and spacing controls, JSON beatmap import and export.'
+        'Builds Easy, Normal, and Hard charts from a song in one FFT pass, using spectral flux over four frequency bands, adaptive thresholds, tempo estimation, and beat-grid quantization.',
+        'Three.js pond with custom GLSL water, instanced lilypad notes, and a Canvas 2D fallback if WebGL2 is unavailable or lost.',
+        'Tap and hold notes judged to a PERFECT window of +/-38 ms, five built-in songs, and eight unlockable frogs saved in localStorage.'
       ],
       trade: [
-        'Chart quality depends on the threshold and spacing settings.'
+        'YouTube import needs the local Express server, so the hosted demo plays the built-in songs and your own audio files.',
+        'Estimated tempo is folded into 80 to 176 BPM, so very slow or very fast songs can chart at double or half time.'
       ],
-      next: 'Add a leaderboard and more visual stimuli to go alpng with the music.',
-      flow: ['Audio or synth track', 'Offline decode', 'FFT, 3 bands', 'Spectral flux peaks', 'Lane chart', 'Canvas highway'],
+      next: 'Add an online leaderboard.',
+      flow: ['Song file', 'Decode', 'FFT, 4 bands', 'Spectral flux onsets', 'Beat-grid chart', 'Three.js pond'],
       challenges: [
-        ['Drift', 'Every note position derives from AudioContext.currentTime, the audio hardware clock, never a frame counter.'],
-        ['Onsets', 'Spectral flux per band lets bass, mids, and highs drive different lanes.'],
-        ['Playability', 'Threshold and minimum spacing controls keep note density reasonable.']
+        ['Drift', 'Song position always comes from AudioContext.currentTime, the audio hardware clock, never a frame counter.'],
+        ['False onsets', 'My earlier generator used overlapping bands that overwrote each other\'s history. Frogify uses separate bands and updates each magnitude once per FFT frame.'],
+        ['Frame rate', 'Lilypads, logs, and droplets are drawn from instanced pools, and pixel ratio is capped by quality preset.']
       ],
-      data: 'Audio is decoded, split into FFT frames, reduced to per-band flux, and peaks become timestamped notes that can be exported as JSON. Play compares key times to note times.'
+      data: 'Audio is decoded and split into FFT frames. Rising energy in each band becomes a note in one of four lanes (D, F, J, K), and long sustained notes become holds. Play compares key times to note times, then saves scores and unlocks locally.'
     }
   ],
   unomiVerify: 'Sponsor repository (UNOMi-Solutions/Unreal_Engine_Plugin), details on request [FOSTER TO CONFIRM]',
@@ -180,7 +182,7 @@ export const C = {
   timeline: [
     ['Sept 2026 to Present', 'UNOMi Software Update (Emotion Engine), Pixel Pirate Studio — Software Engineering Intern and ASU Senior Capstone (CSE 485)'],
     ['Expected 2027', 'B.S. Computer Science (Software Engineering), Arizona State University'],
-    ['Projects', 'Multiplayer Battle Tetris, Real-Time Surf Report (surf-report), Web Audio Rhythm Beatmap Generator (dates Fall 2026)']
+    ['Projects', 'Multiplayer Battle Tetris, Real-Time Surf Report (surf-report), Frogify (dates Fall 2026)']
   ],
   refs: [],
   skills: {

@@ -63,7 +63,7 @@ async function boot() {
   scene.add(cam);
   const player = new Player(cam, el, signal);
   const hooks = {
-    play: i => ui.play(C.projects[i]),
+    play: i => { audio.stopSong(); ui.play(C.projects[i]); }, // the embedded game brings its own sound
     media: item => ui.media(item),
     verify: () => ui.panel(H.verify()),
     how: () => ui.panel(H.how()),

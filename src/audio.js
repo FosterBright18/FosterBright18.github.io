@@ -1,5 +1,5 @@
 // Procedural Web Audio + tactile studio Foley. Nothing starts until a user gesture calls these.
-let ac, an, bins, nb, timer, step = 0, loopOn = false, ambient = false, humG, hum, lastStep = 0;
+let ac, an, bins, nb, loopOn = false, ambient = false, humG, hum, lastStep = 0;
 function ctx() {
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -30,22 +30,27 @@ function osc(type, f0, f1, t, len, v, cut, dest) {
   env(g, t, 0.006, len, v); n.connect(g).connect(dest || an);
   o.start(t); o.stop(t + len + 0.05);
 }
-function hat(t) { noiseBurst(t, 0.05, 'highpass', 7000, 0.25, an); }
 
-export function synth(on) {
-  ctx(); loopOn = on; clearInterval(timer);
-  if (on) {
-    step = 0;
-    timer = setInterval(() => {
-      const t = ac.currentTime + 0.02;
-      if (step % 4 === 0) osc('sine', 140, 40, t, 0.2, 0.8);
-      if (step % 2) hat(t);
-      if (step % 8 === 0 || step % 8 === 5) osc('sawtooth', [55, 65.4, 73.4, 49][(step >> 3) % 4], 0, t, 0.22, 0.35, 600);
-      step++;
-    }, 125);
+// Frogify station: loops one of the game's own songs next to the beatmap it ships with. Fetched on first press only.
+let track, songSrc, songT0 = 0, songReq = 0;
+export async function playSong(base, song) {
+  ctx(); const req = ++songReq;
+  if (!track) {
+    const get = async f => { const r = await fetch(new URL(f, base)); if (!r.ok) throw new Error(r.status + ' ' + f); return r; };
+    const [raw, charts] = await Promise.all([get(song.audio).then(r => r.arrayBuffer()), get(song.chart).then(r => r.json())]);
+    track = { buf: await ac.decodeAudioData(raw), notes: charts.normal.notes };
   }
-  return loopOn;
+  if (req !== songReq) return null; // stopped while it was loading
+  songSrc = ac.createBufferSource(); songSrc.buffer = track.buf; songSrc.loop = true; songSrc.connect(an);
+  songT0 = ac.currentTime + 0.05; songSrc.start(songT0); loopOn = true;
+  return track.notes;
 }
+export function stopSong() {
+  songReq++; loopOn = false;
+  if (songSrc) { songSrc.stop(); songSrc.disconnect(); songSrc = null; }
+}
+export const songTime = () => Math.max(0, ac.currentTime - songT0) % track.buf.duration;
+export const songLength = () => track.buf.duration;
 export const isLoop = () => loopOn;
 export function levels() {
   if (!loopOn || !an) return [0, 0, 0, 0];
