@@ -29,14 +29,15 @@ function contactParts(opts = {}) {
 export const H = {
   project: p => `<h2>${p.name}</h2><p class="lead">${p.short}</p><p class="mono">${p.stack.join(' / ')}</p>
     ${p.demo ? `<p class="links"><button class="go" data-play="${p.id}">Launch live demo</button>${a(p.repo, 'Repository')}${a(p.demo, 'Open in new tab')}</p>` : ''}
-    ${p.about ? `<p>${p.about}</p>` : ''}${p.role ? `<p>${p.role}</p>` : ''}
+    ${p.about ? `<p>${p.about}</p>` : ''}
     ${p.media ? `<div class="gallery" data-gallery="${p.id}"></div>` : ''}
     <h3>${p.features ? 'My work' : 'What it does'}</h3><ul>${li(p.bullets)}</ul>
     ${p.features ? `<h3>What is in the game</h3>${dl(p.features)}` : ''}
     ${p.sim ? `<h3>How I added the wave simulation</h3><ul>${li(p.sim.how)}</ul><h3>The physics behind it</h3><ul>${li(p.sim.physics)}</ul>` : ''}
     <h3>How it is built</h3><p class="mono">${p.flow.join(' &rarr; ')}</p><p>${p.data}</p>${p.challenges ? dl(p.challenges) : ''}
     <h3>Tradeoffs and constraints</h3><ul>${li(p.trade)}</ul>
-    <h3>What I would improve next</h3><p>${p.next}</p>`,
+    <h3>What I would improve next</h3><p>${p.next}</p>
+    ${p.credits ? `<h3>Credits and references</h3><ul>${li(p.credits)}</ul>` : ''}`,
   job: () => `<h2>${C.job.role}</h2><p class="lead">${C.job.org}</p><p class="mono">${C.job.dates}</p>
     <h3>Why an External Server? (Distributed AI Pipeline)</h3>
     <p>${C.job.context}</p>

@@ -11,7 +11,7 @@ export const C = {
   linkedin: 'https://www.linkedin.com/in/foster-bright-284533359/',
   // Live anonymous multiplayer presence via Firebase Realtime Database
   multiplayerWs: 'https://mywesbite-60d3a-default-rtdb.firebaseio.com',
-  summary: 'Computer Science (Software Engineering) senior at Arizona State University. I build Unreal Engine 5.8 C++ editor plugins communicating with external AI inference servers (UNOMi Emotion Engine). My projects include a first-person horror game in Unreal Engine 5.8 made with AI-assisted development, a surf forecast with a 3D breaking-wave simulation, and a browser rhythm game.',
+  summary: 'Computer Science (Software Engineering) senior at Arizona State University. I build Unreal Engine 5.8 C++ editor plugins communicating with external AI inference servers (UNOMi Emotion Engine). My projects include a first-person horror game in Unreal Engine 5.8, a surf forecast with a 3D breaking-wave simulation, and a browser rhythm game.',
   facts: [
     ['Location', 'South Pasadena, California'],
     ['Graduation', 'Expected 2027 (B.S. Computer Science, Software Engineering, ASU)'],
@@ -97,9 +97,12 @@ export const C = {
       id: 'libraryhorror',
       name: 'LibraryHorror',
       dates: 'Dec 2026',
-      short: 'A first-person horror game set in a decaying gothic library, made in Unreal Engine 5.8 with AI-assisted development. Playable work in progress.',
+      short: 'A first-person horror game set in a decaying gothic library, made in Unreal Engine 5.8. Playable work in progress.',
       about: 'You play a detective searching for M. Hale, a missing archivist. Clues are hidden in six readable case files: old printed books, handwritten letters and typed police reports. They help you solve candle, painting and seal puzzles while the Archivist hunts you by sight and sound.',
-      role: 'I directed the design, look and priorities, playtested the builds, and used Claude Code as my AI development partner for the C++, Python tools and generated art.',
+      credits: [
+        'I directed the design, look and priorities, playtested the builds, and used Claude Code as my AI development partner for the C++, Python tools and generated art.',
+        'Some textures and models are free assets from Poly Haven and ambientCG, the fonts are from Google Fonts, the detective\'s head is from Epic, and the project started from Epic\'s template.'
+      ],
       stack: ['Unreal Engine 5.8', 'C++', 'Python', 'UMG', 'AI Perception', 'NavMesh'],
       top: 5, // bullets shown on the one-page resume
       bullets: [
@@ -121,8 +124,7 @@ export const C = {
       ],
       trade: [
         'It is a playable work in progress, not a packaged release.',
-        'The 60 FPS result covers standing benchmark views. Running and chases have not been measured yet.',
-        'Some textures and models are free assets from Poly Haven and ambientCG, the fonts are from Google Fonts, the detective\'s head is from Epic, and the project started from Epic\'s template.'
+        'The 60 FPS result covers standing benchmark views. Running and chases have not been measured yet.'
       ],
       next: 'Measure performance while running and during chases, then package a standalone build.',
       flow: ['Python pipeline', 'Map, models, textures, sounds, NavMesh', 'Unreal Engine 5.8', 'C++ gameplay', 'Scripted checks and benchmark'],
@@ -180,6 +182,10 @@ export const C = {
         'The wave is a shape model driven by coastal-engineering formulas, not a full fluid simulation, so it runs live in a browser.',
         'The crowd estimator is a heuristic, not a headcount.',
         'A 20-minute cache trades freshness for fewer requests.'
+      ],
+      credits: [
+        'The 3D wave simulation was made with AI-assisted development, using Claude Code.',
+        'Forecast data comes from Open-Meteo and NOAA CO-OPS.'
       ],
       next: 'Include every possible surf location.',
       flow: ['Open-Meteo', 'NOAA CO-OPS', 'Promise.all', 'TTL cache (20 min)', 'Analytics', 'Canvas charts and 3D wave'],

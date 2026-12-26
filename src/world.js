@@ -1243,7 +1243,7 @@ export async function build(scene, hooks, step, renderer) {
   const readLib = p => act(p, 'Read LibraryHorror case study', () => hooks.project(0));
   readLib(plaque(-3.6, 1.72, -67.66, 0, 3.5, 2.1, 'The story', [LIB.about, '', 'Press E for full Case Study.'], ACC));
   readLib(plaque(3.6, 1.72, -67.66, 0, 3.5, 2.1, 'What is in the game', LIB.features.slice(0, 4).map(f => f.join(': ')), ACC));
-  readLib(plaque(3.6, 1.72, -52.34, PI, 3.5, 2.1, 'How it was made', [LIB.role, ...LIB.bullets.slice(3, 4)], ACC));
+  readLib(plaque(3.6, 1.72, -52.34, PI, 3.5, 2.1, 'How it was made', [LIB.bullets[3], '', 'Credits: ' + LIB.credits[0]], ACC));
   readLib(plaque(-3.6, 1.72, -52.34, PI, 3.5, 2.1, 'Performance and status', [LIB.bullets[2], ...LIB.trade.slice(0, 2)], ACC));
 
   // Pointed arch, springing from (+-w/2, 0)
