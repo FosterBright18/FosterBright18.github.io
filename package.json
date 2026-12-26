@@ -1,0 +1,18 @@
+{
+  "name": "foster-bright-portfolio",
+  "private": true,
+  "type": "module",
+  "description": "Walkable 3D portfolio. Static site: GitHub Pages serves the repository root as is.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "preview": "npm run build && node tools/serve.mjs --root dist --no-reload",
+    "check": "node tools/check.mjs",
+    "build": "node tools/check.mjs --dist",
+    "static": "node tools/generate-static.mjs",
+    "bake": "node tools/bake-textures.mjs"
+  },
+  "devDependencies": {
+    "ktx2-encoder": "^0.6.0"
+  }
+}

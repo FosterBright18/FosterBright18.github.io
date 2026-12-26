@@ -2,7 +2,7 @@ import { resolve, supportY } from './collision.js';
 import { footstep } from './audio.js';
 
 export class Player {
-  constructor(cam, el) {
+  constructor(cam, el, signal) {
     this.cam = cam; this.el = el; cam.rotation.order = 'YXZ';
     this.p = { x: 0, y: 0, z: -1.6 };
     this.vy = 0; this.grounded = true;
@@ -20,14 +20,15 @@ export class Player {
         if (this.grounded) { this.vy = 6.2; this.grounded = false; }
       }
       this.k[e.code] = 1;
-    });
-    addEventListener('keyup', e => { delete this.k[e.code]; });
+    }, { signal });
+    addEventListener('keyup', e => { delete this.k[e.code]; }, { signal });
+    addEventListener('blur', () => { this.k = {}; }, { signal }); // never keep walking after alt-tab
     addEventListener('mousemove', e => {
       if (document.pointerLockElement !== el) return;
       this.yaw -= e.movementX * .0022 * this.s.sens;
       this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - e.movementY * .0022 * this.s.sens * (this.s.invert ? -1 : 1)));
-    });
-    addEventListener('mousedown', () => this.tour && this.stopTour());
+    }, { signal });
+    addEventListener('mousedown', () => this.tour && this.stopTour(), { signal });
 
     let ms = null, ls = null; // touch: left half = stick, right half = look
     el.addEventListener('touchstart', e => {
@@ -36,7 +37,7 @@ export class Player {
         if (t.clientX < innerWidth / 2 && !ms) ms = { id: t.identifier, x: t.clientX, y: t.clientY };
         else if (!ls) ls = { id: t.identifier, x: t.clientX, y: t.clientY };
       }
-    }, { passive: true });
+    }, { passive: true, signal });
     el.addEventListener('touchmove', e => {
       for (const t of e.changedTouches) {
         if (ms && t.identifier === ms.id) this.stick = [Math.max(-1, Math.min(1, (t.clientX - ms.x) / 60)), Math.max(-1, Math.min(1, (t.clientY - ms.y) / 60))];
@@ -46,13 +47,13 @@ export class Player {
           ls.x = t.clientX; ls.y = t.clientY;
         }
       }
-    }, { passive: true });
+    }, { passive: true, signal });
     el.addEventListener('touchend', e => {
       for (const t of e.changedTouches) {
         if (ms && t.identifier === ms.id) { ms = null; this.stick = [0, 0]; }
         if (ls && t.identifier === ls.id) ls = null;
       }
-    });
+    }, { signal });
   }
 
   teleport(x, z, yaw, y = 0) {

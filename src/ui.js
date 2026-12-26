@@ -153,6 +153,7 @@ export class UI {
     l.href = URL.createObjectURL(new Blob([H.text(this.rOpts)], { type: 'text/plain' }));
     l.download = 'foster-bright-resume.txt';
     l.click();
+    setTimeout(() => URL.revokeObjectURL(l.href), 1000);
   }
 
   renderResumeModal() {
@@ -217,7 +218,7 @@ export class UI {
 
   killMedia() {
     const v = $('#mstage video');
-    if (v) { try { v.pause(); v.src = ''; } catch {} }
+    if (v) { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); }
     $('#mstage').replaceChildren();
     this.e.media.hidden = true;
   }
@@ -242,6 +243,6 @@ export class UI {
 
   killPlay() { clearInterval(this.pt); $('#pframe').replaceChildren(); this.e.play.hidden = true; }
   closeAll(notify) { for (const k of ['start', 'panel', 'menu', 'page']) this.e[k].hidden = true; this.killPlay(); this.killMedia(); this.e.resume.classList.remove('show'); if (notify) this.onClose(); }
-  prompt(t) { this.e.prompt.hidden = !t; if (t) this.e.prompt.innerHTML = '<b>E</b> ' + t; }
+  prompt(t) { t = t || ''; if (t === this.lastPrompt) return; this.lastPrompt = t; this.e.prompt.hidden = !t; if (t) this.e.prompt.innerHTML = '<b>E</b> ' + t; } // DOM is only touched when the text changes
   toast(m) { const t = this.e.toastEl; t.textContent = m; t.classList.add('show'); clearTimeout(this.tt); this.tt = setTimeout(() => t.classList.remove('show'), 2800); }
 }

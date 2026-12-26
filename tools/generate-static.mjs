@@ -17,6 +17,8 @@ const html = `<section id="static" class="sr"><h1>${e(C.name)}</h1><p>${e(C.titl
 
 const f = new URL('../index.html', import.meta.url);
 let s = readFileSync(f, 'utf8');
+const before = s;
 s = s.replace(/<!--STATIC-START-->[\s\S]*?<!--STATIC-END-->/, `<!--STATIC-START-->${html}<!--STATIC-END-->`);
+if (process.argv.includes('--check')) process.exit(s === before ? 0 : 1); // used by tools/check.mjs
 writeFileSync(f, s);
 console.log('Static fallback block in index.html updated from src/content.js.');
