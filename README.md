@@ -86,7 +86,7 @@ node tools/generate-static.mjs
 Before publishing real captures in `assets/unomi/`, confirm with your Pixel Pirate Studio sponsor engineers what footage of the UNOMi Emotion Engine and `UNOMi-Solutions/Unreal_Engine_Plugin` may be public.
 
 ## Play Mode iframe embedding note (Battle Tetris on Render)
-GitHub Pages sites (`surf-report` and `webaudio-rhythm-generator`) allow iframe embedding by default. If your `multiplayer-battle-tetris` Express server on Render blocks framing via `helmet()` or `X-Frame-Options`, add:
+GitHub Pages sites (`surf-report` and `frogify`) allow iframe embedding by default. If your `multiplayer-battle-tetris` Express server on Render blocks framing via `helmet()` or `X-Frame-Options`, add:
 ```js
 app.use((req, res, next) => {
   res.removeHeader('X-Frame-Options');

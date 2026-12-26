@@ -11,6 +11,7 @@ export const GLOSS = {
   ceilPanel: [0xffffff, 0.3, 0, 0.62], btnCyan: [0x16b9ea, 0.08, 0.05, 0.25], btnAcc: [0xff8a1f, 0.08, 0.05, 0.25], btnYellow: [0x7fce14, 0.08, 0.05, 0.25], btnMag: [0x6f7dfa, 0.08, 0.05, 0.25],
   fabric: [0x2fb6d8, 0.42, 0, 0], leaf: [0x4fc22a, 0.22, 0, 0.05], leafDeep: [0x2b9a34, 0.24, 0, 0.03], soil: [0x7a5a3c, 0.9, 0, 0], pot: [0xf7fcfe, 0.10, 0.02, 0],
   rubber: [0x3b6f86, 0.6, 0, 0], red: [0xf0432e, 0.10, 0.05, 0.05], bin: [0xc9ecf5, 0.16, 0.05, 0], coffee: [0x3a1e0e, 0.2, 0, 0], cavity: [0x0c3a50, 0.8, 0, 0],
+  frogGreen: [0x3fae35, 0.10, 0.02, 0.05], frogGold: [0xf0a000, 0.10, 0.02, 0.05], frogCoral: [0xf2573f, 0.10, 0.02, 0.05], frogBlue: [0x1c7fe0, 0.10, 0.02, 0.05], frogSpot: [0x256b2c, 0.16, 0, 0], pond: [0x1f7f78, 0.04, 0.05, 0.10], petal: [0xfff4fa, 0.22, 0, 0.12],
   rat: [0xb9c3ca, 0.6, 0, 0], ratPink: [0xf3b8bd, 0.5, 0, 0], eye: [0x101418, 0.1, 0, 0], skin: [0xf0c4a4, 0.45, 0, 0], hair: [0x3c2b22, 0.4, 0, 0],
   shirt: [0x25b8e6, 0.2, 0, 0], pants: [0xf0f7fa, 0.3, 0, 0], cupLid: [0xffffff, 0.2, 0, 0], grass: [0x63c62b, 0.55, 0, 0], sand: [0xfbeecb, 0.7, 0, 0], trunk: [0x9a7448, 0.8, 0, 0]
 };
