@@ -1,12 +1,15 @@
 import { C } from './content.js';
-const $ = s => document.querySelector(s), COLD = 'Hosted on Render Free Tier. Allow ~45s for server cold-start.';
+import { LOCAL, sources } from './media.js';
+const $ = s => document.querySelector(s);
 const li = a => a.map(x => `<li>${x}</li>`).join('');
 const a = (h, t) => `<a href="${h}" target="_blank" rel="noopener">${t}</a>`;
 const dl = r => `<dl>${r.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 const clean = s => (s && !String(s).includes('PLACEHOLDER') && !String(s).includes('XXX')) ? String(s).trim() : '';
 const stripProto = u => String(u || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 const skills = () => Object.entries(C.skills).map(([k, v]) => `<h3>${k}</h3><p>${v.join(', ')}</p>`).join('');
-const verify = () => `<ul>${C.projects.map(p => `<li><b>${p.name}</b><br>${a(p.repo, 'Repository')} ${a(p.demo, 'Live demo')}</li>`).join('')}<li><b>UNOMi Software Update (Emotion Engine)</b><br>${C.unomiVerify}</li></ul>`;
+const projectLinks = p => [p.repo && a(p.repo, 'Repository'), p.demo && a(p.demo, 'Live demo')].filter(Boolean);
+const allMedia = [...C.unomiMedia, ...C.projects.flatMap(p => p.media || [])];
+const verify = () => `<ul>${C.projects.map(p => `<li><b>${p.name}</b><br>${projectLinks(p).join(' ') || 'Work in progress, no public build yet.'}</li>`).join('')}<li><b>UNOMi Software Update (Emotion Engine)</b><br>${C.unomiVerify}</li></ul>`;
 
 function contactParts(opts = {}) {
   const phone = opts.phone !== undefined ? opts.phone.trim() : (C.phone || '').trim();
@@ -25,11 +28,16 @@ function contactParts(opts = {}) {
 
 export const H = {
   project: p => `<h2>${p.name}</h2><p class="lead">${p.short}</p><p class="mono">${p.stack.join(' / ')}</p>
-    <p class="links"><button class="go" data-play="${p.id}">Launch live demo</button>${a(p.repo, 'Repository')}${a(p.demo, 'Open in new tab')}</p>
-    <h3>What it does</h3><ul>${li(p.bullets)}</ul>
-    <h3>How it is built</h3><p class="mono">${p.flow.join(' &rarr; ')}</p><p>${p.data}</p>${dl(p.challenges)}
-    <h3>Tradeoffs and constraints</h3><ul>${li(p.trade)}</ul>${p.cold ? `<p class="note">${COLD}</p>` : ''}
-    <h3>What I would improve next</h3><p>${p.next || '[FOSTER TO CONFIRM]'}</p>`,
+    ${p.demo ? `<p class="links"><button class="go" data-play="${p.id}">Launch live demo</button>${a(p.repo, 'Repository')}${a(p.demo, 'Open in new tab')}</p>` : ''}
+    ${p.about ? `<p>${p.about}</p>` : ''}
+    ${p.media ? `<div class="gallery" data-gallery="${p.id}"></div>` : ''}
+    <h3>${p.features ? 'My work' : 'What it does'}</h3><ul>${li(p.bullets)}</ul>
+    ${p.features ? `<h3>What is in the game</h3>${dl(p.features)}` : ''}
+    ${p.sim ? `<h3>How I added the wave simulation</h3><ul>${li(p.sim.how)}</ul><h3>The physics behind it</h3><ul>${li(p.sim.physics)}</ul>` : ''}
+    <h3>How it is built</h3><p class="mono">${p.flow.join(' &rarr; ')}</p><p>${p.data}</p>${p.challenges ? dl(p.challenges) : ''}
+    <h3>Tradeoffs and constraints</h3><ul>${li(p.trade)}</ul>
+    <h3>What I would improve next</h3><p>${p.next}</p>
+    ${p.credits ? `<h3>Credits and references</h3><ul>${li(p.credits)}</ul>` : ''}`,
   job: () => `<h2>${C.job.role}</h2><p class="lead">${C.job.org}</p><p class="mono">${C.job.dates}</p>
     <h3>Why an External Server? (Distributed AI Pipeline)</h3>
     <p>${C.job.context}</p>
@@ -68,9 +76,9 @@ export const H = {
       ${C.projects.map(p => `
         <div class="rrow">
           <span><b>${p.name}</b> | <i class="rstack">${p.stack.join(', ')}</i></span>
-          <span class="rlinks"><a href="${p.repo}" target="_blank" rel="noopener">GitHub</a> &middot; <a href="${p.demo}" target="_blank" rel="noopener">Live Demo</a>${p.dates ? ` &nbsp;|&nbsp; ${p.dates}` : ''}</span>
+          <span class="rlinks">${[p.repo && a(p.repo, 'GitHub'), p.demo && a(p.demo, 'Live Demo')].filter(Boolean).join(' &middot; ')}${p.dates ? `${p.repo ? ' &nbsp;|&nbsp; ' : ''}${p.dates}` : ''}</span>
         </div>
-        <ul>${li(p.bullets.slice(0, 2))}</ul>
+        <ul>${li(p.bullets.slice(0, p.top || 2))}</ul>
       `).join('')}
       <h2>Technical Skills</h2>
       ${Object.entries(C.skills).map(([k, v]) => `<p class="rskill"><b>${k}:</b> ${v.join(', ')}</p>`).join('')}
@@ -106,7 +114,7 @@ export const H = {
       'TECHNICAL PROJECTS',
       ...C.projects.flatMap(p => [
         `${p.name} | ${p.stack.join(', ')}${p.dates ? ' | ' + p.dates : ''}`,
-        `Repo: ${p.repo} | Demo: ${p.demo}`,
+        ...(p.repo ? [`Repo: ${p.repo} | Demo: ${p.demo}`] : []),
         ...p.bullets.map(b => '- ' + b),
         ''
       ]),
@@ -143,7 +151,7 @@ export class UI {
       const pb = ev.target.closest('[data-play]');
       if (pb) { const proj = C.projects.find(x => x.id === pb.dataset.play); if (proj) this.play(proj); }
       const mb = ev.target.closest('[data-media]');
-      if (mb) { const item = C.unomiMedia.find(x => x.id === mb.dataset.media); if (item) this.media(item); }
+      if (mb) { const item = allMedia.find(x => x.id === mb.dataset.media); if (item) this.media(item); }
     });
     addEventListener('keydown', ev => { if (ev.key === 'Escape' && this.open && this.e.start.hidden) this.closeAll(true); });
   }
@@ -187,13 +195,37 @@ export class UI {
   ready() { this.e.load.hidden = true; this.e.start.hidden = false; $('#enter').focus(); }
   lockOff() { document.exitPointerLock && document.exitPointerLock(); }
   setOnline(n) { if (!this.e.online) return; this.e.online.hidden = n < 1; this.e.online.textContent = n === 1 ? '1 visitor online' : `${n} visitors online`; }
-  panel(html) { this.closeAll(); this.e.pbody.innerHTML = html; this.e.panel.hidden = false; this.e.panel.scrollTop = 0; this.lockOff(); $('#panel [data-close]').focus(); }
+  panel(html) { this.closeAll(); this.e.pbody.innerHTML = html; this.fillGalleries(this.e.pbody); this.e.panel.hidden = false; this.e.panel.scrollTop = 0; this.lockOff(); $('#panel [data-close]').focus(); }
   menu(on = true) { this.closeAll(); this.e.menu.hidden = !on; if (on) { this.lockOff(); $('#resumebtn').focus(); } }
-  page(on = true) { this.closeAll(); this.e.page.hidden = !on; this.e.page.scrollTop = 0; if (on) { this.lockOff(); const btn = $('#page [data-close]'); if (btn) btn.focus(); } }
+  page(on = true) { this.closeAll(); this.e.page.hidden = !on; this.e.page.scrollTop = 0; if (on) { this.fillGalleries(this.e.page); this.lockOff(); const btn = $('#page [data-close]'); if (btn) btn.focus(); } }
   resumeView() { this.closeAll(); this.e.resume.classList.add('show'); this.e.resume.scrollTop = 0; this.lockOff(); }
-  
-  
-  // Full-screen UNOMi video player (unmuted with playback controls so recruiters can hear speaking dialogue!)
+
+  // Thumbnails for project media. A slot whose file has not been added yet simply never appears here.
+  fillGalleries(root) {
+    for (const box of root.querySelectorAll('[data-gallery]:empty')) {
+      for (const item of C.projects.find(p => p.id === box.dataset.gallery).media) {
+        const b = document.createElement('button');
+        b.dataset.media = item.id; b.hidden = true; b.append(item.title); box.append(b);
+        this.loadMedia(item, el => { b.prepend(el); b.hidden = false; }, () => b.remove(), true);
+      }
+    }
+  }
+
+  // Tries each allowed file name in turn, then reports the first that loads
+  loadMedia(item, onReady, onMissing, thumb) {
+    const srcs = sources(item), video = item.type === 'video';
+    const next = () => {
+      const src = srcs.shift(); if (!src) return onMissing();
+      const el = document.createElement(video ? 'video' : 'img');
+      el.onerror = next;
+      if (video) { el.playsInline = true; el.muted = !!thumb; el.preload = thumb ? 'metadata' : 'auto'; el.onloadedmetadata = () => onReady(el); }
+      else { el.alt = item.caption; el.onload = () => onReady(el); }
+      el.src = src;
+    };
+    next();
+  }
+
+  // Full-screen viewer: videos play with sound and controls, images show at full size
   media(item) {
     this.closeAll();
     this.e.media.hidden = false;
@@ -201,22 +233,24 @@ export class UI {
     $('#mtitle').textContent = item.title;
     $('#msub').textContent = item.subtitle;
     $('#mcap').textContent = item.caption;
-    const stage = $('#mstage');
+    const stage = $('#mstage'), ticket = this.mediaTicket = {};
     stage.replaceChildren();
-    const fallback = () => {
+    this.loadMedia(item, el => {
+      if (this.mediaTicket !== ticket) return;
+      if (item.type === 'video') { el.controls = el.loop = true; el.play().catch(() => {}); }
+      stage.replaceChildren(el);
+    }, () => {
+      if (this.mediaTicket !== ticket) return;
       const box = document.createElement('div');
       box.className = 'mempty';
-      box.innerHTML = `<h3>${item.slot || 'Video slot'} ready</h3><p class="lead">Drop your .mp4 video into your repo at:</p><p class="mono">${item.src}</p><p>Once pushed to GitHub Pages, this 3D wall screen will auto-play muted in-world and play with full audio when visitors press E.</p>`;
+      box.innerHTML = '<h3>Coming soon</h3><p class="lead">This one has not been added yet.</p>' + (LOCAL ? `<p class="mono">Local preview tip: add ${sources(item).join(' or ')}</p>` : '');
       stage.replaceChildren(box);
-    };
-    const v = document.createElement('video');
-    v.src = item.src; v.controls = true; v.autoplay = true; v.loop = true; v.playsInline = true;
-    v.onerror = fallback;
-    stage.append(v);
+    });
     $('#mexit').focus();
   }
 
   killMedia() {
+    this.mediaTicket = null;
     const v = $('#mstage video');
     if (v) { v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); }
     $('#mstage').replaceChildren();
@@ -225,9 +259,7 @@ export class UI {
 
   play(p) {
     this.closeAll(); this.e.play.hidden = false; this.lockOff(); $('#ptitle').textContent = p.name; $('#pnew').href = p.demo;
-    $('#pnote').textContent = p.cold
-      ? COLD + ' Multiplayer: open it in two tabs or with a friend for Quick Match, or use the bot button to play solo.'
-      : 'Loading the live site. If framing is blocked or slow, use Open in new tab.';
+    $('#pnote').textContent = 'Loading the live site. If framing is blocked or slow, use Open in new tab.';
     const fr = document.createElement('iframe');
     fr.title = p.name;
     fr.allow = 'autoplay; fullscreen; clipboard-write';

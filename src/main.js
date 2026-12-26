@@ -79,7 +79,7 @@ async function boot() {
     toast: m => ui.toast(m)
   };
 
-  let n = 0; const total = 8;
+  let n = 0; const total = 9;
   const world = await build(scene, hooks, async name => {
     ui.progress(++n / total, name);
     await new Promise(r => requestAnimationFrame(r));
@@ -150,7 +150,7 @@ async function boot() {
   addEventListener('resize', () => { updateResolution(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }, { signal });
 
   const ray = new THREE.Raycaster(), rayOrigin = new THREE.Vector2(), hits = []; ray.far = 4.0;
-  let target = null, warmed = false, summitReached = false, last = performance.now(), startSkip = 0, perfTimer = 0, cpuMs = 0, raf = 0;
+  let target = null, summitReached = false, last = performance.now(), startSkip = 0, perfTimer = 0, cpuMs = 0, raf = 0;
 
   const use = () => { if (target && (player.active || touch) && !ui.open) target.userData.act.fn(); };
   addEventListener('keydown', e => {
@@ -184,7 +184,6 @@ async function boot() {
       summitReached = true;
       ui.toast('Skyway Parkour Summit reached!');
     }
-    if (!warmed && player.p.z < -28) { warmed = true; fetch(C.projects[0].demo, { mode: 'no-cors' }).catch(() => {}); }
 
     target = null;
     if ((player.active || player.tour) && !ui.open) {

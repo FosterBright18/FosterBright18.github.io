@@ -1,5 +1,5 @@
 // Tiny anonymous multiplayer presence relay for fosterbright18.github.io
-// Deploy standalone on Render, or mount on an existing Node/Express server (like multiplayer-battle-tetris).
+// Deploy standalone on Render, or mount on an existing Node/Express server.
 import { WebSocketServer } from 'ws';
 import { randomUUID } from 'node:crypto';
 

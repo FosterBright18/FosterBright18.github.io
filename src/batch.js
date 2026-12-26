@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // [sRGB hex, roughness, metalness, glow]
 export const GLOSS = {
   steel: [0xdcebf2, 0.20, 0.62, 0], dark: [0x9fcfe0, 0.26, 0.10, 0], black: [0x0a62a8, 0.10, 0.12, 0], trim: [0xf2fbff, 0.18, 0.05, 0],
-  duct: [0x6fd3ea, 0.12, 0.10, 0.10], desk: [0xecf8fc, 0.13, 0.03, 0], paper: [0xfbfaf4, 0.8, 0, 0.10], neonHousing: [0xf4fcff, 0.2, 0.2, 0.05],
+  duct: [0x6fd3ea, 0.12, 0.10, 0.10], desk: [0xecf8fc, 0.13, 0.03, 0], paper: [0xfbfaf4, 0.8, 0, 0.10], lampHousing: [0xf4fcff, 0.2, 0.2, 0.05],
   acrylic: [0x7fd8f0, 0.08, 0.05, 0.14], acrylicWarm: [0xffc48a, 0.08, 0.05, 0.12], acrylicLime: [0xb7e88a, 0.08, 0.05, 0.12], acrylicSky: [0xa9b8f8, 0.08, 0.05, 0.12],
   acc: [0xff8a1f, 0.2, 0, 0.62], amber: [0xffe2a0, 0.2, 0, 0.62], yellow: [0x8edb1c, 0.2, 0, 0.55], cyan: [0x18c4f0, 0.2, 0, 0.60], mag: [0x7d8cff, 0.2, 0, 0.60],
   ceilPanel: [0xffffff, 0.3, 0, 0.62], btnCyan: [0x16b9ea, 0.08, 0.05, 0.25], btnAcc: [0xff8a1f, 0.08, 0.05, 0.25], btnYellow: [0x7fce14, 0.08, 0.05, 0.25], btnMag: [0x6f7dfa, 0.08, 0.05, 0.25],

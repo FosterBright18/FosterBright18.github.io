@@ -35,10 +35,11 @@ for (const f of ['index.html', 'styles.css', ...src]) for (const [, p] of read(f
   refs.add(p.replace(/^(\.{1,2}\/)+/, ''));
 }
 for (const f of ['index.html', 'styles.css']) for (const [, p] of read(f).matchAll(/(?:src|href)="(\/[^/"][^"]*)"|url\(["']?(\/[^/)]+)/g)) fail(`${f}: root-absolute URL ${p}`);
-for (const r of refs) if (!existsSync(r)) fail(`missing asset ${r}`);
+const slot = r => r.startsWith('assets/library/'); // gallery slots may stay empty until footage is ready
+for (const r of refs) if (!existsSync(r)) (slot(r) ? warn : fail)(slot(r) ? `empty gallery slot ${r}` : `missing asset ${r}`);
 const names = new Set(walk('assets').map(f => f.split('\\').join('/')));
 for (const r of refs) if (existsSync(r) && !names.has(r)) fail(`${r}: letter case differs on disk (GitHub Pages is case-sensitive)`);
-ok(`${refs.size} referenced assets resolve, all relative`);
+ok(`${[...refs].filter(r => existsSync(r)).length} referenced assets resolve, all relative`);
 
 console.log('Compressed textures');
 const MAGIC = 'ab4b5458203230bb0d0a1a0a', aero = read('src/aero.js'), texNames = [...aero.matchAll(/(\w+): \['(?:srgb|clamp)?', \[/g)].map(m => m[1]);

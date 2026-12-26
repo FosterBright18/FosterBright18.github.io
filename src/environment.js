@@ -1,4 +1,4 @@
-// Lagoon, sky, islands, glass skyline, bubbles. The camera never leaves the ~26 x 80 m building footprint, so LOD tiers
+// Lagoon, sky, islands, glass skyline, bubbles. The camera never leaves the ~26 x 96 m building footprint, so LOD tiers
 // are chosen once from distance to the building; all repeated geometry is instanced and animated on the GPU where possible.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6,7 +6,7 @@ import { U, GLSL } from './aero.js';
 import { gloss, glossGroup, bevelBox } from './batch.js';
 
 export const WATER_Y = -6.2;
-const CZ = -37;
+const CZ = -45;
 
 export function skyMaterial(sunK = 1) {
   return new THREE.ShaderMaterial({
@@ -168,15 +168,15 @@ export function buildEnvironment(scene, mats, rnd) {
   const podTotal = 40, podMesh = add(new THREE.InstancedMesh(podGeo, mats.gloss, podTotal), 'pods');
   podMesh.frustumCulled = false; podMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const pods = Array.from({ length: podTotal }, (_, i) => i < 28
-    ? { ax: 0, x: (i % 2 ? -1 : 1) * (19 + (i % 5) * 6.5), y: 2 + (i % 6) * 3.4, z: -115 + rnd() * 165, d: i % 3 ? -1 : 1, v: 5 + rnd() * 7 }
-    : { ax: 1, x: -75 + rnd() * 150, y: 4 + (i % 5) * 3.2, z: [12, 20, -86, -96][i % 4], d: i % 2 ? -1 : 1, v: 5 + rnd() * 7 });
+    ? { ax: 0, x: (i % 2 ? -1 : 1) * (19 + (i % 5) * 6.5), y: 2 + (i % 6) * 3.4, z: -131 + rnd() * 181, d: i % 3 ? -1 : 1, v: 5 + rnd() * 7 }
+    : { ax: 1, x: -75 + rnd() * 150, y: 4 + (i % 5) * 3.2, z: [12, 20, -104, -114][i % 4], d: i % 2 ? -1 : 1, v: 5 + rnd() * 7 });
 
   /* ---- bubbles: camera-facing impostors, 2 triangles each, fully vertex-shader driven ---- */
   const bubTotal = 180, bg = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1);
   bg.index = quad.index; bg.setAttribute('position', quad.attributes.position);
   const seeds = new Float32Array(bubTotal * 4), sizes = new Float32Array(bubTotal);
   for (let i = 0; i < bubTotal; i++) {
-    const side = i % 2 ? -1 : 1, z = -86 + rnd() * 100, clear = z > -27 ? 8.5 : 16.8;
+    const side = i % 2 ? -1 : 1, z = -102 + rnd() * 116, clear = z > -27 ? 8.5 : 16.8;
     seeds.set([side * (clear + rnd() * rnd() * 34), rnd() * 24, z, rnd()], i * 4); sizes[i] = 0.16 + rnd() * rnd() * 1.15;
   }
   bg.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4)); bg.setAttribute('aSize', new THREE.InstancedBufferAttribute(sizes, 1));
@@ -213,7 +213,7 @@ export function buildEnvironment(scene, mats, rnd) {
     const k = still ? 0 : dt;
     for (let i = 0; i < podCount; i++) {
       const c = pods[i];
-      if (c.ax) { c.x += c.d * c.v * k; if (c.x > 80) c.x = -80; if (c.x < -80) c.x = 80; } else { c.z += c.d * c.v * k; if (c.z > 52) c.z = -118; if (c.z < -118) c.z = 52; }
+      if (c.ax) { c.x += c.d * c.v * k; if (c.x > 80) c.x = -80; if (c.x < -80) c.x = 80; } else { c.z += c.d * c.v * k; if (c.z > 52) c.z = -134; if (c.z < -134) c.z = 52; }
       D.position.set(c.x, c.y + Math.sin(t * 0.8 + i) * 0.25, c.z); D.rotation.set(0, c.ax ? c.d * Math.PI / 2 : c.d > 0 ? 0 : Math.PI, 0); D.scale.setScalar(1.25); D.updateMatrix(); podMesh.setMatrixAt(i, D.matrix);
     }
     podMesh.instanceMatrix.needsUpdate = true;

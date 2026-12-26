@@ -35,9 +35,10 @@ export function supportY(x, z, feetY, prevFeetY) {
   const inTrans = x >= -2.4 && x <= 2.4 && z >= -30.2 && z <= -25.8;
   const inProj = x >= -11.2 && x <= 11.2 && z >= -52.2 && z <= -29.8;
   const inBalcony = x >= 10.8 && x <= 14.7 && z >= -36.1 && z <= -31.5;
-  const inSkills = x >= -6.2 && x <= 6.2 && z >= -64.2 && z <= -51.8;
-  const inContact = x >= -4.2 && x <= 4.2 && z >= -74.2 && z <= -63.8;
-  if (inEntry || inUnomi || inTrans || inProj || inBalcony || inSkills || inContact) {
+  const inLibrary = x >= -8.2 && x <= 8.2 && z >= -68.2 && z <= -51.8;
+  const inSkills = x >= -6.2 && x <= 6.2 && z >= -80.2 && z <= -67.8;
+  const inContact = x >= -4.2 && x <= 4.2 && z >= -90.2 && z <= -79.8;
+  if (inEntry || inUnomi || inTrans || inProj || inBalcony || inLibrary || inSkills || inContact) {
     if (prevFeetY >= -0.45) best = 0;
   }
   // Parkour platforms (generous 0.26m foot radius overhang so jumps feel crisp and fair)
