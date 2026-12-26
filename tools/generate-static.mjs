@@ -11,7 +11,7 @@ const link = (h, t) => `<a href="${h}">${e(t)}</a>`;
 const html = `<section id="static" class="sr"><h1>${e(C.name)}</h1><p>${e(C.title)}, ${e(C.loc)}</p><p>${e(C.summary)}</p>
 <h2>Education</h2><p>${e(C.edu.degree)}, ${e(C.edu.school)}. ${e(C.edu.note)}</p>
 <h2>Experience</h2><h3>${e(C.job.role)}, ${e(C.job.org)} (${e(C.job.dates)})</h3><p>${e(C.job.context)}</p><ul>${li(C.job.bullets)}</ul>
-<h2>Projects</h2>${C.projects.map(p => `<h3>${e(p.name)}</h3><p>${e(p.short)}</p><ul>${li(p.bullets)}</ul><p>${e(p.stack.join(', '))}. ${link(p.repo, 'Repository')} ${link(p.demo, 'Live demo')}</p>`).join('')}
+<h2>Projects</h2>${C.projects.map(p => `<h3>${e(p.name)}</h3><p>${e(p.short)}</p>${p.role ? `<p>${e(p.about)} ${e(p.role)}</p>` : ''}<ul>${li(p.bullets)}</ul><p>${e(p.stack.join(', '))}. ${p.repo ? link(p.repo, 'Repository') + ' ' + link(p.demo, 'Live demo') : ''}</p>`).join('')}
 <h2>Skills</h2>${Object.entries(C.skills).map(([k, v]) => `<p>${e(k)}: ${e(v.join(', '))}</p>`).join('')}<h2>Coursework</h2><p>${e(C.courses.join(', '))}</p><p>${e(C.support)}</p>
 <h2>How I work</h2><ul>${li(C.how)}</ul><p>${link(C.gh, 'GitHub')}</p></section>`;
 

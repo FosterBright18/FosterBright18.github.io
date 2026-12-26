@@ -11,6 +11,7 @@ import { Room, bevelBox, gloss, glossGroup, xform } from './batch.js';
 import { Atlas, SANS, PPM, ACC, YEL, CY, MAG, INK, BODY, makeCanvas, rr, card, screenBg, pill, plaqueArt } from './signage.js';
 import { bakeSky, buildEnvironment, WATER_Y } from './environment.js';
 import * as audio from './audio.js';
+import { LOCAL, sources } from './media.js';
 
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PI = Math.PI;
@@ -76,10 +77,10 @@ export async function build(scene, hooks, step, renderer) {
      ========================================================================= */
   const hemi = new THREE.HemisphereLight(0xe2f7ff, 0x9fdcd8, 0.85);
   const sun = new THREE.DirectionalLight(0xfff1d4, 2.5);
-  sun.position.set(0, 0, -37).addScaledVector(SUN_DIR, 60); sun.target.position.set(0, 0, -37);
+  sun.position.set(0, 0, -45).addScaledVector(SUN_DIR, 60); sun.target.position.set(0, 0, -45);
   sun.castShadow = true;
   sun.shadow.camera.up.set(0, 0, 1); // building's long axis runs along the map's long axis
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 42, bottom: -42, near: 20, far: 95 });
+  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 50, bottom: -50, near: 14, far: 104 });
   sun.shadow.mapSize.set(coarse ? 512 : 1024, coarse ? 1024 : 2048);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2.2;
   scene.add(hemi, sun, sun.target);
@@ -88,7 +89,7 @@ export async function build(scene, hooks, step, renderer) {
      ROOM CONTEXT + EMITTERS (same helper vocabulary the rooms were written in)
      ========================================================================= */
   const rooms = {}, atlases = {};
-  for (const n of ['hull', 'entry', 'unomi', 'corridor', 'project', 'skills', 'contact']) {
+  for (const n of ['hull', 'entry', 'unomi', 'corridor', 'project', 'library', 'skills', 'contact']) {
     rooms[n] = new Room(n, scene); atlases[n] = new Atlas(n, renderer, signAniso);
   }
   let cur = rooms.entry, atlas = atlases.entry, frame = null, layer = 'props';
@@ -149,7 +150,7 @@ export async function build(scene, hooks, step, renderer) {
     return sign(w, h, plaqueArt(head, body, accent), x, y, z, ry);
   }
   // Glossy pill sign on a slim standoff
-  function neonLabel(text, x, y, z, ry, accent = ACC, w = 2.6, h = 0.42) {
+  function pillLabel(text, x, y, z, ry, accent = ACC, w = 2.6, h = 0.42) {
     return sign(w, h, pill(text, accent), x, y, z, ry, { cw: Math.round(w * PPM), ch: Math.round(h * PPM) });
   }
   // Live canvas screen (own small texture, only uploaded while its room is visible)
@@ -208,7 +209,7 @@ export async function build(scene, hooks, step, renderer) {
     });
     for (let z = z0 + 1.8; z < z1 - 1.2; z += 3.6) {
       const pw = Math.min(w * 0.56, 3.2);
-      sBox(pw + 0.16, 0.06, 0.34, 'neonHousing', cx, h - 0.015, z);
+      sBox(pw + 0.16, 0.06, 0.34, 'lampHousing', cx, h - 0.015, z);
       sBox(pw, 0.05, 0.22, 'ceilPanel', cx, h - 0.055, z);
       sBox(pw + 0.14, 0.028, 0.038, cyanTrim ? 'cyan' : 'amber', cx, h - 0.055, z + 0.17);
       for (const s of [-1, 1]) sCyl(0.008, 0.008, rise * 0.86, 4, 'steel', cx + s * pw * 0.32, h + rise * 0.43, z);
@@ -238,8 +239,8 @@ export async function build(scene, hooks, step, renderer) {
   }
 
   function doorFrame(cx, z, dir, key) {
-    sBox(0.10, 2.70, 0.06, 'neonHousing', cx - 1.44, 1.36, z - dir * 0.018); sBox(0.10, 2.70, 0.06, 'neonHousing', cx + 1.44, 1.36, z - dir * 0.018);
-    sBox(2.96, 0.10, 0.06, 'neonHousing', cx, 2.69, z - dir * 0.018);
+    sBox(0.10, 2.70, 0.06, 'lampHousing', cx - 1.44, 1.36, z - dir * 0.018); sBox(0.10, 2.70, 0.06, 'lampHousing', cx + 1.44, 1.36, z - dir * 0.018);
+    sBox(2.96, 0.10, 0.06, 'lampHousing', cx, 2.69, z - dir * 0.018);
     for (const s of [-1.44, 1.44]) sCyl(0.026, 0.026, 2.62, 10, key, cx + s, 1.34, z - dir * 0.052);
     sCyl(0.026, 0.026, 2.86, 10, key, cx, 2.68, z - dir * 0.052, 0, 0, PI / 2);
   }
@@ -274,7 +275,7 @@ export async function build(scene, hooks, step, renderer) {
     for (let row = 0; row < 5; row++) for (let col = -1; col <= 1; col++)
       ledPos.push({ x: x + fx + rx * col * 0.18, y: 0.40 + row * 0.35, z: z + fz + rz * col * 0.18, phase: rnd() * 6.28, kind: rnd() });
   }
-  function addMonitor(x, y, z, ry = 0, label = 'SYS // OK') {
+  function addMonitor(x, y, z, ry = 0, label = 'SYS · OK') {
     inFrame(x, y, z, ry, () => {
       sBox(0.70, 0.44, 0.05, 'trim', 0, 0.28, 0); sBox(0.10, 0.16, 0.05, 'steel', 0, 0.08, -0.03); sCyl(0.13, 0.14, 0.018, 18, 'steel', 0, 0.01, -0.01);
       sign(0.62, 0.36, (g, w, h) => {
@@ -321,7 +322,7 @@ export async function build(scene, hooks, step, renderer) {
         g.strokeStyle = g.fillStyle = rec ? '#0a78b4' : '#3c8a0c'; g.lineWidth = 9; g.lineJoin = 'round';
         if (rec) { g.beginPath(); g.moveTo(96, 94); g.lineTo(130, 154); g.lineTo(62, 154); g.closePath(); g.stroke(); }
         else { rr(g, 70, 104, 52, 62, 8); g.fill(); g.fillRect(62, 92, 68, 8); g.fillStyle = '#eafaff'; g.fillRect(83, 116, 6, 38); g.fillRect(103, 116, 6, 38); }
-        g.fillStyle = BODY; g.font = `600 13px ${SANS}`; g.fillText('NO DRONES', 96, 224);
+        g.fillStyle = BODY; g.font = `600 13px ${SANS}`; g.fillText('THANK YOU', 96, 224);
       };
       sign(0.40, 0.62, art, 0, 0.36, 0.173, 0, { cw: 192, ch: 256 }); sign(0.40, 0.62, art, 0, 0.36, -0.173, PI, { cw: 192, ch: 256 });
       place(pivot, at(0, 0.77, -0.14));
@@ -414,7 +415,7 @@ export async function build(scene, hooks, step, renderer) {
     const g = new THREE.Mesh(glossGroup(parts), glossMat); g.visible = false; cur.inner.add(g);
     const r = { g, sx, sz, ex, ez, state: 'HIDDEN', timer: wait, t: 0, dur: 2.2 };
     act(g, 'Spook rat back into vent', () => {
-      if (r.state === 'SCURRY' || r.state === 'PEEK') { r.state = 'HIDDEN'; r.timer = 18 + rnd() * 20; g.visible = false; hooks.toast('Whoa — a Night City rat darted back into the vent!'); }
+      if (r.state === 'SCURRY' || r.state === 'PEEK') { r.state = 'HIDDEN'; r.timer = 18 + rnd() * 20; g.visible = false; hooks.toast('The rat darted back into the vent!'); }
     });
     rats.push(r);
   }
@@ -428,7 +429,7 @@ export async function build(scene, hooks, step, renderer) {
       const g = m.userData.g, d = new Date(); screenBg(g, 192, 64);
       g.fillStyle = '#9defff'; g.font = `600 34px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(`${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`, 96, 30);
-      g.fillStyle = '#c6f486'; g.font = `600 9px ${SANS}`; g.fillText('LOCAL // SO. PASADENA', 96, 55);
+      g.fillStyle = '#c6f486'; g.font = `600 9px ${SANS}`; g.fillText('LOCAL · SO. PASADENA', 96, 55);
       m.userData.t.needsUpdate = true;
     };
     draw(); clocks.push({ room: cur.name, draw });
@@ -465,45 +466,65 @@ export async function build(scene, hooks, step, renderer) {
     });
   }
 
-  // Video bay: atlas title card underneath, live video plane on top once the browser can play it
+  // Media bay: atlas title card underneath, live video or image plane on top once its file has loaded.
+  // Files are only requested when the room is first seen. An empty slot keeps its title card.
   const bays = [];
-  function addMediaBay(item, x, y, z, ry, w, h, idx = 0) {
-    const accent = idx >= 2 ? ACC : CY, fx = Math.sin(ry), fz = Math.cos(ry);
+  function addMediaBay(item, x, y, z, ry, w, h, { accent = CY, caption = 'plaque' } = {}) {
+    const fx = Math.sin(ry), fz = Math.cos(ry), video = item.type === 'video', how = video ? 'Press E to watch with audio' : 'Press E to view full size';
     sBox(w + 0.26, h + 0.26, 0.08, 'trim', x - fx * 0.04, y, z - fz * 0.04, 0, ry);
     sBox(w + 0.08, h + 0.08, 0.03, 'black', x + fx * 0.008, y, z + fz * 0.008, 0, ry);
     sCyl(0.018, 0.018, w + 0.12, 8, GLOW_KEY[accent], x + fx * 0.03, y + h / 2 + 0.085, z + fz * 0.03, PI / 2, 0, PI / 2 - ry);
     sign(w, h, (g, cw, ch) => {
       screenBg(g, cw, ch); const k = cw / 640; g.scale(k, k);
       g.strokeStyle = accent; g.lineWidth = 4; rr(g, 14, 14, 612, ch / k - 28, 18); g.stroke();
-      g.fillStyle = accent; g.font = `700 22px ${SANS}`; g.fillText(`[ ${item.slot || 'VIDEO SHOWCASE'} ]`, 36, 68);
-      g.fillStyle = '#ffffff'; g.font = `600 32px ${SANS}`; g.fillText(item.title, 36, 124, 568);
-      g.fillStyle = '#d6f3ff'; g.font = `600 18px ${SANS}`; g.fillText(item.subtitle, 36, 162, 568);
-      g.fillStyle = '#b7e2f3'; g.font = `16px ${SANS}`; g.fillText('Press E to watch full-screen with audio', 36, 336);
-    }, x + fx * 0.030, y, z + fz * 0.030, ry, { cw: 560, ch: Math.round(560 * h / w) });
+      g.fillStyle = accent; g.font = `700 24px ${SANS}`; g.fillText(item.slot || (video ? 'VIDEO' : 'IMAGE'), 36, 68);
+      g.fillStyle = '#ffffff'; g.font = `600 38px ${SANS}`; g.fillText(item.title, 36, 128, 568);
+      g.fillStyle = '#d6f3ff'; g.font = `600 22px ${SANS}`; g.fillText(item.subtitle, 36, 170, 568);
+      g.fillStyle = '#b7e2f3'; g.font = `20px ${SANS}`; g.fillText(item.slot || item.ready ? how : 'Coming soon', 36, ch / k - 38);
+      if (LOCAL && !item.slot && !item.ready) { g.fillStyle = '#d5ff9a'; g.fillText('Add ' + sources(item).join(' or '), 36, ch / k - 72, 568); }
+    }, x + fx * 0.030, y, z + fz * 0.030, ry, { cw: 512, ch: Math.round(512 * h / w) });
 
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), screenMatOf(null));
     m.position.set(x + fx * 0.042, y, z + fz * 0.042); m.rotation.y = ry; m.visible = false; cur.inner.add(fixed(m));
-    const bay = { m, vid: null, tex: null, on: false, c: m.position.clone(), r: Math.hypot(w, h) / 2 };
-    if (item.type === 'image') {
-      new THREE.TextureLoader().load(item.src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = signAniso; bay.tex = t; m.material.map = t; m.visible = true; });
-    } else if (item.type === 'video') {
-      const v = document.createElement('video');
-      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = 'anonymous'; v.src = item.src;
+    const bay = { m, item, room: cur.name, vid: null, tex: null, on: false, asked: false, c: m.position.clone(), w, h };
+    bays.push(bay);
+    if (caption === 'plaque') plaque(x + fx * 0.02, y - h / 2 - 0.44, z + fz * 0.02, ry, w, 0.56, item.title, item.subtitle + '  ·  ' + how, accent);
+    else if (caption === 'line') sign(w, 0.24, pill(item.title, accent), x + fx * 0.03, y - h / 2 - 0.27, z + fz * 0.03, ry);
+    act(m, `${video ? 'Watch' : 'View'} ${item.title}`, () => hooks.media(item));
+  }
+  // Keeps the native aspect so captured UI text never stretches
+  function showBay(b, tex, iw, ih) {
+    const va = iw / ih, ba = b.w / b.h;
+    if (va > ba) b.m.scale.set(1, ba / va, 1); else b.m.scale.set(va / ba, 1, 1);
+    b.m.updateMatrix(); b.tex = tex; b.m.material.map = tex; b.m.material.needsUpdate = true; b.m.visible = true;
+  }
+  function loadBay(b) {
+    b.asked = true;
+    if (b.item.type === 'video') {
+      const v = b.vid = document.createElement('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = 'anonymous';
+      v.addEventListener('error', () => { b.vid = null; }, { once: true });
       v.addEventListener('canplay', () => {
-        if (v.videoWidth > 0 && v.videoHeight > 0) { // keep the native aspect so UI text never stretches
-          const va = v.videoWidth / v.videoHeight, ba = w / h;
-          if (va > ba) m.scale.set(1, ba / va, 1); else m.scale.set(va / ba, 1, 1);
-          m.updateMatrix();
-        }
+        if (!v.videoWidth) return;
         const t = new THREE.VideoTexture(v);
         t.colorSpace = THREE.SRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = signAniso;
-        bay.tex = t; m.material.map = t; m.visible = true;
+        showBay(b, t, v.videoWidth, v.videoHeight);
       }, { once: true });
-      bay.vid = v;
+      v.src = b.item.src;
+      return;
     }
-    bays.push(bay);
-    plaque(x + fx * 0.02, y - h / 2 - 0.44, z + fz * 0.02, ry, w, 0.56, item.title, item.subtitle + '  //  Press E to watch with audio', accent);
-    act(m, `Watch ${item.title} (full-screen video)`, () => hooks.media(item));
+    const srcs = sources(b.item), next = () => {
+      const src = srcs.shift(); if (!src) return;
+      const img = new Image(); img.onerror = next;
+      img.onload = () => { // full-size captures are drawn down to wall resolution before they reach the GPU
+        const k = Math.min(1, 1280 / img.naturalWidth), { c, g } = makeCanvas(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k));
+        g.drawImage(img, 0, 0, c.width, c.height);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = signAniso;
+        showBay(b, t, c.width, c.height);
+      };
+      img.src = src;
+    };
+    next();
   }
 
   /* =========================================================================
@@ -517,7 +538,7 @@ export async function build(scene, hooks, step, renderer) {
   const cupGeo = atlases.contact.stamp(1, 1, g => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 128);
     const l = g.createLinearGradient(0, 34, 0, 90); l.addColorStop(0, '#5fd4f3'); l.addColorStop(0.5, '#0a86c4'); l.addColorStop(1, '#2fb4e4'); g.fillStyle = l; g.fillRect(0, 34, 256, 56);
-    g.fillStyle = '#fff'; g.font = `700 16px ${SANS}`; g.fillText('FOSTER // AFTER DARK', 26, 68); g.fillStyle = ACC; g.fillRect(0, 32, 256, 4); g.fillRect(0, 88, 256, 4);
+    g.fillStyle = '#fff'; g.font = `700 16px ${SANS}`; g.fillText('FOSTER BRIGHT', 48, 68); g.fillStyle = ACC; g.fillRect(0, 32, 256, 4); g.fillRect(0, 88, 256, 4);
   }, 256, 128);
   cupGeo.copy(new THREE.CylinderGeometry(0.042, 0.030, 0.125, 18, 1, true)); cupGeo.deleteAttribute('normal');
 
@@ -565,7 +586,7 @@ export async function build(scene, hooks, step, renderer) {
   const env = buildEnvironment(scene, mats, rnd);
   inRoom('hull');
   structure(() => {
-    const hulls = [[0, -5, 10.6, 10.4], [0, -18, 14.6, 16.4], [0, -28, 6.4, 4.4], [0, -41, 22.6, 22.4], [0, -58, 12.6, 12.4], [0, -69, 8.6, 10.4]];
+    const hulls = [[0, -5, 10.6, 10.4], [0, -18, 14.6, 16.4], [0, -28, 6.4, 4.4], [0, -41, 22.6, 22.4], [0, -60, 16.6, 16.4], [0, -74, 12.6, 12.4], [0, -85, 8.6, 10.4]];
     for (const [x, z, w, d] of hulls) {
       sBox(w + 1.5, 0.26, d + 0.35, 'trim', x, -0.30, z); sBox(w + 0.9, 0.10, d + 0.2, 'cyan', x, -0.47, z); sBox(w - 0.6, 0.7, d - 0.4, 'duct', x, -0.86, z);
       for (const sx of [-1, 1]) for (const sz of d > 6 ? [-1, 1] : [0]) {
@@ -578,7 +599,7 @@ export async function build(scene, hooks, step, renderer) {
     const g = glossGroup([[new THREE.IcosahedronGeometry(0.34, 1), 'leaf', 0, 0.16, 0], [new THREE.IcosahedronGeometry(0.25, 1), 'leafDeep', 0.26, 0.12, 0.10], [new THREE.IcosahedronGeometry(0.22, 1), 'leaf', -0.24, 0.10, -0.12], [new THREE.OctahedronGeometry(0.05, 1), 'pot', 0.10, 0.50, 0.06], [new THREE.OctahedronGeometry(0.045, 1), 'acc', -0.16, 0.38, 0.12]]);
     const spots = [];
     const row = (x, z0, z1) => { for (let z = z0; z >= z1; z -= 0.72) spots.push([x, z]); };
-    row(5.62, -1.2, -9.4); row(7.62, -11.2, -25.2); row(-11.62, -31.4, -50.8); row(11.55, -37.6, -50.8); row(4.62, -65.0, -73.2);
+    row(5.62, -1.2, -9.4); row(7.62, -11.2, -25.2); row(-11.62, -31.4, -50.8); row(11.55, -37.6, -50.8); row(4.62, -81.0, -89.2);
     const m = new THREE.InstancedMesh(g, glossMat, spots.length), o = new THREE.Object3D();
     spots.forEach(([x, z], i) => { o.position.set(x, -0.10, z); o.rotation.y = i * 2.4; o.scale.setScalar(0.85 + rnd() * 0.4); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
     m.computeBoundingSphere(); m.name = 'hedge'; scene.add(m);
@@ -606,16 +627,16 @@ export async function build(scene, hooks, step, renderer) {
     const l = g.createLinearGradient(0, h * 0.2, 0, h * 0.6); l.addColorStop(0, '#1795d2'); l.addColorStop(0.5, '#04507f'); l.addColorStop(1, '#0a6fa6');
     g.fillStyle = l; g.font = `700 ${Math.round(h * 0.48)}px ${SANS}`; g.fillText(C.name.toUpperCase(), w * 0.035, h * 0.56, w * 0.93);
     g.fillStyle = YEL; rr(g, w * 0.037, h * 0.67, w * 0.16, h * 0.038, 6); g.fill(); g.fillStyle = ACC; rr(g, w * 0.205, h * 0.67, w * 0.06, h * 0.038, 6); g.fill();
-    g.fillStyle = BODY; g.font = `600 ${Math.round(h * 0.115)}px ${SANS}`; g.fillText(C.title + '  //  ' + C.loc, w * 0.037, h * 0.86, w * 0.93);
+    g.fillStyle = BODY; g.font = `600 ${Math.round(h * 0.115)}px ${SANS}`; g.fillText(C.title + '  ·  ' + C.loc, w * 0.037, h * 0.86, w * 0.93);
   }, 0, 3.96, -9.78, 0, { cw: 1280, ch: 320 });
   pane(7.6, 2.0, 0, 3.96, -9.765, 0, 0, 0xe8fbff, 0.0);
 
-  neonLabel('ENTRY // BUILD FLOOR', 0, 4.65, -0.18, PI, YEL, 3.4, 0.38);
-  neonLabel('UNOMi SHOWCASE', 0, 2.80, -9.74, 0, ACC, 2.25, 0.27);
+  pillLabel('ENTRY · BUILD FLOOR', 0, 4.65, -0.18, PI, YEL, 3.4, 0.38);
+  pillLabel('UNOMi SHOWCASE', 0, 2.80, -9.74, 0, ACC, 2.25, 0.27);
 
   act(plaque(-4.84, 1.72, -2.9, PI / 2, 2.45, 1.75, 'Recruiter quick sheet', C.facts.slice(0, 5).map(f => f[0] + ': ' + f[1]), YEL), 'Open recruiter quick sheet', () => hooks.facts());
-  act(plaque(-4.84, 1.72, -5.85, PI / 2, 2.45, 1.75, 'Verify it yourself', ['Live repos & demos for all 3 projects.', 'UNOMi: Sponsor repo, details on request.', 'Press E to inspect links.'], CY), 'Open Verify It Yourself links', () => hooks.verify());
-  plaque(-4.84, 1.72, -8.45, PI / 2, 1.75, 1.5, 'Floor plan', ['1. UNOMi Emotion Engine Showcase', '2. Project Hall + Skyway Parkour', '3. Skills & ASU Coursework', '4. Contact & Print Resume'], MAG);
+  act(plaque(-4.84, 1.72, -5.85, PI / 2, 2.45, 1.75, 'Verify it yourself', ['Live repos & demos for Surf Report and Frogify.', 'UNOMi: Sponsor repo, details on request.', 'Press E to inspect links.'], CY), 'Open Verify It Yourself links', () => hooks.verify());
+  plaque(-4.84, 1.72, -8.45, PI / 2, 1.75, 1.5, 'Floor plan', ['1. UNOMi Emotion Engine Showcase', '2. Project Hall + Skyway Parkour', '3. LibraryHorror Gallery', '4. Skills & ASU Coursework', '5. Contact & Print Resume'], MAG);
   plaque(-3.3, 1.55, -9.83, 0, 2.75, 1.85, 'About', C.summary, CY);
 
   for (const z of [-3.2, -5.4, -7.6, -9.2]) emit(new THREE.CylinderGeometry(0.24, 0.26, 0.014, 3), 'yellow', 0, 0.018, z, 0, PI);
@@ -631,7 +652,7 @@ export async function build(scene, hooks, step, renderer) {
   let moodT = 0;
   act(swRocker, 'Toggle studio lighting mood', () => {
     mood = 1 - mood; swRocker.rotation.x = mood ? 0.22 : -0.22; audio.toggleSwitch();
-    hooks.toast(mood ? 'Night City Cyan Overdrive' : 'After Dark Amber');
+    hooks.toast(mood ? 'Lighting: cool aqua' : 'Lighting: golden daylight');
   });
   addDigitalClock(-4.84, 3.65, -2.9, PI / 2);
   addBreakerBox(-4.86, 1.65, -0.95, PI / 2);
@@ -653,11 +674,11 @@ export async function build(scene, hooks, step, renderer) {
   addBounce(-4.2, -18.0, 5.2, 14.0, 0x5fe0ff, 0.14); addBounce(2.6, -18.0, 4.4, 5.8, 0xffe08a, 0.14);
   addShaft(-2.5, 4.9, -18, 0.85, 2.8, 4.6, 0xfff2cf, 0.16); addShaft(2.6, 4.9, -18.0, 0.45, 1.75, 4.6, 0xaef0ff, 0.16);
 
-  neonLabel('UNOMi EMOTION ENGINE // SHOWCASE', 0, 4.35, -25.8, 0, YEL, 5.6, 0.44);
-  neonLabel('PROJECTS', 0, 2.90, -25.78, 0, CY, 1.9, 0.30);
+  pillLabel('UNOMi EMOTION ENGINE · SHOWCASE', 0, 4.35, -25.8, 0, YEL, 5.6, 0.44);
+  pillLabel('PROJECTS', 0, 2.90, -25.78, 0, CY, 1.9, 0.30);
 
   const bayZs = [-12.4, -16.15, -19.9, -23.65];
-  C.unomiMedia.slice(0, 4).forEach((item, i) => addMediaBay(item, -6.92, 2.38, bayZs[i], PI / 2, 3.1, 1.88, i));
+  C.unomiMedia.slice(0, 4).forEach((item, i) => addMediaBay(item, -6.92, 2.38, bayZs[i], PI / 2, 3.1, 1.88, { accent: i >= 2 ? ACC : CY }));
 
   act(plaque(-4.35, 1.88, -10.34, PI, 3.85, 2.25, 'External AI Server Architecture', [
     'Heavyweight speech ML cannot stall Unreal Editor or bloat the C++ plugin.',
@@ -679,7 +700,7 @@ export async function build(scene, hooks, step, renderer) {
     'Material UV-driven eye jitter mechanics & lip-sync integration.',
     'Press E for details.'
   ], ACC), 'Read full UNOMi Slate UI details', () => hooks.job());
-  act(plaque(3.65, 1.84, -25.82, 0, 3.35, 1.95, 'How I Work // Cross-DCC Team', [
+  act(plaque(3.65, 1.84, -25.82, 0, 3.35, 1.95, 'How I Work · Cross-DCC Team', [
     C.job.shortDates + ' | ASU Senior Capstone (CSE 485) + Pixel Pirate Studio.',
     'Repo: UNOMi-Solutions/Unreal_Engine_Plugin.',
     'Git/GitHub, Taiga, Discord, Zoom across Unreal 5.8, Blender, Maya & Cinema 4D.'
@@ -754,7 +775,7 @@ export async function build(scene, hooks, step, renderer) {
   const slateBG = makeCanvas(384, 288);
   slateBG.g.scale(1.5, 1.5); screenBg(slateBG.g, 256, 192);
   slateBG.g.fillStyle = 'rgba(255,255,255,0.14)'; slateBG.g.fillRect(0, 0, 256, 22);
-  slateBG.g.fillStyle = '#d5ff9a'; slateBG.g.font = `600 11px ${SANS}`; slateBG.g.fillText('SFacialExpressionPanel // ARKit 52', 8, 15);
+  slateBG.g.fillStyle = '#d5ff9a'; slateBG.g.font = `600 11px ${SANS}`; slateBG.g.fillText('SFacialExpressionPanel · ARKit 52', 8, 15);
   slatePanel.userData.g.scale(1.5, 1.5);
   function drawSlatePanel() {
     const g = slatePanel.userData.g, p = presets[presetIdx], jm = jitterModes[jitterIdx];
@@ -839,7 +860,7 @@ export async function build(scene, hooks, step, renderer) {
   structure(() => sSolid(0.28, 3.4, 3.36, 'wall', -2.34, 1.7, -28));
   addWindowWallX(2.2, -29.68, -26.32, 3.4, -29.2, -26.8, 1.3, 2.5, 1, false);
   addBaseboards(-2.2, 2.2, -29.68, -26.32, false, false);
-  plaque(-2.05, 1.68, -28.0, PI / 2, 2.8, 1.5, 'Arizona State University // Expected 2027', [C.edu.degree, 'Senior standing. Capstone CSE 485 (UNOMi).'], CY);
+  plaque(-2.05, 1.68, -28.0, PI / 2, 2.8, 1.5, 'Arizona State University · Expected 2027', [C.edu.degree, 'Senior standing. Capstone CSE 485 (UNOMi).'], CY);
   await step('UNOMi Showcase');
 
   /* =========================================================================
@@ -856,69 +877,104 @@ export async function build(scene, hooks, step, renderer) {
   addBounce(0, -40.8, 8.2, 6.4, 0xffe08a, 0.14); addBounce(-7.0, -40.8, 5.8, 5.2, 0x5fe0ff, 0.16); addBounce(7.4, -42.6, 5.8, 5.2, 0x9aa8ff, 0.14);
   addShaft(0, 6.0, -41, 0.95, 3.2, 5.6, 0xfff2cf, 0.17); addShaft(-7.2, 6.0, -41, 0.8, 2.5, 5.6, 0xaef0ff, 0.16);
 
-  neonLabel('PROJECTS // LIVE DEMOS', 0, 5.15, -51.8, 0, YEL, 4.8, 0.44);
-  neonLabel('SKILLS & COURSEWORK', 0, 2.92, -51.66, 0, CY, 2.8, 0.30);
-  neonLabel('OVERLOOK & PARKOUR', 10.85, 3.85, -33.8, -PI / 2, CY, 3.0, 0.32);
+  pillLabel('PROJECTS · LIVE DEMOS', 0, 5.15, -51.8, 0, YEL, 4.8, 0.44);
+  pillLabel('LIBRARYHORROR GALLERY', 0, 2.92, -51.90, 0, ACC, 3.0, 0.32);
+  pillLabel('OVERLOOK & PARKOUR', 10.85, 3.85, -33.8, -PI / 2, CY, 3.0, 0.32);
   addServerRack(-9.8, -50.8, PI * 0.25);
   addServerRack(9.8, -50.8, -PI * 0.25);
 
   const caseKiosk = (i, x, z, ry) => {
-    const p = C.projects[i], accent = i === 1 ? CY : i === 2 ? MAG : YEL;
+    const p = C.projects[i], accent = i === 1 ? CY : ACC;
     sSolid(2.3, 0.42, 0.34, 'pot', x, 0.21, z); sBox(2.36, 0.03, 0.40, GLOW_KEY[accent], x, 0.40, z);
     sBox(2.38, 2.10, 0.12, 'trim', x, 1.44, z, 0, ry); sBox(2.40, 0.05, 0.18, GLOW_KEY[accent], x, 2.51, z, 0, ry);
     addContactShadow(x, z, 3.0, 1.1, 0.56);
     return act(plaque(x + Math.sin(ry) * 0.12, 1.44, z + Math.cos(ry) * 0.12, ry, 2.22, 1.96, p.name, [
-      'Architecture: ' + p.flow.join(' -> '), '', 'Press E for full Case Study.', 'Press E on the station screen to PLAY LIVE.'
+      ...(p.demo ? ['Architecture: ' + p.flow.join(' -> '), '', 'Press E for full Case Study.', 'Press E on the station screen to PLAY LIVE.']
+        : [p.short, '', 'Press E for full Case Study.', 'Videos and images are in the gallery straight ahead.'])
     ], accent), 'Read ' + p.name + ' case study', () => hooks.project(i));
   };
 
-  const pal = ['#ff8a1f', '#a4e62e', '#2fd0ff', '#ffffff', '#8b98ff', '#3fe0b4'];
-  const makeCabinet = (x, ry, sd) => {
-    inFrame(x, 0, -40.8, ry, () => {
-      const body = sBox(0.96, 1.92, 0.86, 'pot', 0, 0.96, 0);
-      for (const s of [-1, 1]) { sBox(0.03, 1.84, 0.80, 'black', s * 0.487, 0.96, 0); sBox(0.035, 1.90, 0.03, 'cyan', s * 0.49, 0.96, 0.43); }
-      sBox(1.02, 0.36, 0.98, 'black', 0, 2.08, 0.05); sBox(0.88, 0.20, 0.04, 'mag', 0, 2.08, 0.54); sBox(0.94, 0.26, 0.03, 'pot', 0, 2.08, 0.525);
-      sBox(0.98, 0.12, 0.34, 'steel', 0, 0.96, 0.46);
-      sCyl(0.045, 0.052, 0.02, 16, 'trim', -0.24, 1.03, 0.50); sCyl(0.011, 0.011, 0.08, 8, 'steel', -0.24, 1.07, 0.50); emit(new THREE.SphereGeometry(0.034, 16, 12), 'btnCyan', -0.24, 1.115, 0.50);
-      sCyl(0.052, 0.056, 0.014, 20, 'trim', 0.16, 1.025, 0.50); sCyl(0.042, 0.046, 0.028, 20, 'btnAcc', 0.16, 1.036, 0.50);
-      sign(0.07, 0.07, (g) => { g.fillStyle = '#b44c00'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 25px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1UP', 32, 34); }, 0.16, 1.0515, 0.50, 0, { rx: -PI / 2, cw: 64, ch: 64 });
-      sBox(0.76, 1.1, 0.04, 'trim', 0, 0.88, -0.44); sBox(0.82, 0.03, 0.04, 'cyan', 0, 0.22, -0.44);
-      const scr = screen(0.76, 0.95, 160, 200, 0, 1.42, 0.44); sBox(0.84, 1.03, 0.02, 'black', 0, 1.42, 0.428);
-      pane(0.80, 0.99, 0, 1.42, 0.452, 0, 0, 0xe8fbff, 0.0);
-      for (const o of [body, scr]) act(o, 'PLAY Multiplayer Battle Tetris (live iframe)', () => hooks.play(0));
-      const g2 = scr.userData.g, r2 = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-      const rows = Array.from({ length: 12 }, () => new Uint8Array(10)); let acc = 1;
-      anim.push((t, dt) => {
-        if (acc < 1 && !rooms.project.inner.visible) return;
-        acc += dt; if (acc < 0.18) return; acc = 0;
-        const top = rows.pop(); for (let i = 0; i < 10; i++) top[i] = r2() < 0.3 ? 1 + (r2() * 6 | 0) : 0; rows.unshift(top);
-        screenBg(g2, 160, 200);
-        for (let y = 0; y < 12; y++) for (let cx = 0; cx < 10; cx++) {
-          const c = rows[y][cx]; if (!c) continue;
-          g2.fillStyle = pal[c - 1]; g2.fillRect(cx * 16 + 1, y * 15 + 1, 14, 13); g2.fillStyle = 'rgba(255,255,255,0.45)'; g2.fillRect(cx * 16 + 2, y * 15 + 2, 12, 4);
-        }
-        g2.fillStyle = 'rgba(3,40,64,0.85)'; g2.fillRect(0, 181, 160, 19);
-        g2.fillStyle = '#d5ff9a'; g2.font = `700 12px ${SANS}`; g2.fillText('1UP BATTLE // E: PLAY', 6, 195);
-        scr.userData.t.needsUpdate = true;
-      });
+  // CENTRE: LibraryHorror. A tabletop model of the library, with a simplified walk-through of the enemy's four states.
+  const LIB = C.projects[0], lhMedia = Object.fromEntries(LIB.media.map(m => [m.id, m]));
+  const BOOKS = ['black', 'leafDeep', 'red', 'fabric', 'frogGold', 'mag', 'coffee', 'btnAcc'];
+  {
+    const tx = 0, tz = -40.8, mz = tz + 0.24, top = 0.90, wing = 0.86;
+    sCyl(1.34, 1.22, 0.80, 48, 'desk', tx, 0.44, tz); sCyl(1.40, 1.40, 0.06, 48, 'trim', tx, 0.86, tz); emit(new THREE.TorusGeometry(1.39, 0.02, 8, 64), 'amber', tx, 0.86, tz, PI / 2); sCyl(1.25, 1.28, 0.05, 48, 'amber', tx, 0.05, tz);
+    addContactShadow(tx, tz, 3.7, 3.7, 0.62); addBox(tx - 1.12, tz - 1.12, tx + 1.12, tz + 1.12);
+    sCyl(0.40, 0.40, 0.014, 40, 'coffee', tx, top - 0.004, mz); emit(new THREE.TorusGeometry(0.33, 0.008, 6, 40), 'amber', tx, top + 0.004, mz, PI / 2);
+    const shelf = (x, z, ry, w) => inFrame(x, top, z, ry, () => {
+      sBox(w, 0.20, 0.05, 'soil', 0, 0.10, 0);
+      for (let r = 0; r < 2; r++) for (let k = 0, n = Math.floor(w / 0.028); k < n; k++) emit(new THREE.BoxGeometry(0.020, 0.062 + (k * 7 + r * 3) % 4 * 0.006, 0.02), BOOKS[(k * 5 + r * 3) % BOOKS.length], (k - (n - 1) / 2) * 0.026, 0.055 + r * 0.085, 0.024);
     });
-    addContactShadow(x, -40.8, 1.75, 1.65, 0.65);
-    addBox(x - 0.52, -41.32, x + 0.52, -40.28);
-  };
-  makeCabinet(-2.0, PI / 2, 11);
-  makeCabinet(2.0, -PI / 2, 29);
-  addHazard(0, -40.8, 2.8, 0.22);
-  addFloorMat(0, -40.8, 2.4, 1.35);
+    const wings = [-PI / 2, 0, PI / 2]; // west, north, east
+    for (const a of wings) inFrame(tx, 0, mz, -a, () => {
+      sBox(0.40, 0.012, 0.74, 'coffee', 0, top - 0.004, -0.74);
+      for (const s of [-1, 1]) for (const d of [0.56, 0.90]) inFrame(s * 0.225, 0, -d, 0, () => shelf(0, 0, -s * PI / 2, 0.27));
+      shelf(0, -1.09, 0, 0.36);
+      emit(new THREE.TorusGeometry(0.40, 0.014, 6, 10, PI / 3), 'trim', -0.20, top + 0.10, -0.40); emit(new THREE.TorusGeometry(0.40, 0.014, 6, 10, PI / 3), 'trim', 0.20, top + 0.10, -0.40, 0, 0, PI * 2 / 3); // gothic arch
+    });
+    for (const a of [PI * 0.25, -PI * 0.25, PI * 0.80, -PI * 0.80]) shelf(tx + Math.sin(a) * 0.44, mz - Math.cos(a) * 0.44, -a, 0.26);
+    for (const [x, z] of [[-0.74, 0.42], [0.74, 0.42], [-0.62, -0.72], [0.62, -0.72]]) { sCyl(0.018, 0.022, 0.10, 8, 'paper', tx + x, top + 0.04, mz + z); emit(new THREE.SphereGeometry(0.016, 8, 6).scale(0.8, 1.7, 0.8), 'acc', tx + x, top + 0.115, mz + z); }
+
+    const token = parts => { const m = new THREE.Mesh(glossGroup(parts), glossMat); m.name = 'token'; cur.inner.add(m); return m; };
+    const sleuth = token([[new THREE.ConeGeometry(0.045, 0.13, 12), 'sand', 0, 0.065, 0], [new THREE.SphereGeometry(0.024, 10, 8), 'skin', 0, 0.145, 0], [new THREE.CylinderGeometry(0.040, 0.040, 0.006, 14), 'soil', 0, 0.158, 0], [new THREE.CylinderGeometry(0.020, 0.024, 0.022, 12), 'soil', 0, 0.170, 0], [new THREE.SphereGeometry(0.012, 8, 6), 'amber', 0.03, 0.09, 0.05]]);
+    const hunter = token([[new THREE.ConeGeometry(0.055, 0.24, 12), 'eye', 0, 0.12, 0], [new THREE.SphereGeometry(0.028, 10, 8), 'eye', 0, 0.225, 0], [new THREE.SphereGeometry(0.008, 6, 5), 'red', -0.011, 0.23, 0.024], [new THREE.SphereGeometry(0.008, 6, 5), 'red', 0.011, 0.23, 0.024]]);
+    const cone = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16, PI / 2 - 0.5, 1.0).rotateX(PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+    cone.position.y = 0.012; hunter.add(cone);
+
+    const STATES = [['DORMANT', 'Waiting, not yet hunting', '#9fd4e8'], ['PATROL', 'Walking its route', '#8edb1c'], ['INVESTIGATE', 'Checking a noise', '#ffc23d'], ['CHASE', 'It has seen the detective', '#ff5a3c']];
+    const LOOP = wing * 6, speed = [0, 0.16, 0.20, 0.34];
+    let st = 1, hold = 0, a = LOOP / 2, d = 0, sweep = 0;
+    // Both tokens walk centre -> wing -> centre around all three wings; u is distance along that loop
+    const along = (u, m, turn) => {
+      u = ((u % LOOP) + LOOP) % LOOP; const leg = Math.floor(u / wing), k = u / wing - leg, ang = wings[leg >> 1], r = (leg % 2 ? 1 - k : k) * wing;
+      m.position.set(tx + Math.sin(ang) * r, top + 0.006, mz - Math.cos(ang) * r);
+      const want = Math.atan2(Math.sin(ang), -Math.cos(ang)) + (leg % 2 ? PI : 0), diff = Math.atan2(Math.sin(want - m.rotation.y), Math.cos(want - m.rotation.y)); m.rotation.y += diff * turn;
+    };
+    const board = screen(1.30, 0.26, 416, 84, tx, 0.52, tz + 1.36);
+    sBox(1.38, 0.34, 0.05, 'trim', tx, 0.52, tz + 1.33);
+    const show = () => {
+      const g = board.userData.g, [n, why, col] = STATES[st]; screenBg(g, 416, 84); cone.material.color.set(col); cone.visible = st > 0;
+      g.fillStyle = col; g.font = `700 30px ${SANS}`; g.fillText('ARCHIVIST: ' + n, 16, 38); g.fillStyle = '#e3f7ff'; g.font = `18px ${SANS}`; g.fillText(why + '  ·  simplified model', 16, 66);
+      board.userData.t.needsUpdate = true;
+    };
+    const setState = i => { st = i; hold = 0; sweep = 0; show(); };
+    show(); along(d, sleuth, 1); along(a, hunter, 1);
+    act(board, 'Read LibraryHorror case study', () => hooks.project(0));
+    act(spec(() => new THREE.CylinderGeometry(1.2, 1.2, 0.3, 24), at(tx, top + 0.1, tz)), 'Read LibraryHorror case study', () => hooks.project(0));
+    addTactileButton(0.24, 0.18, 0.055, 'ENEMY', ACC, tx, 0.90, tz + 1.22, 0, () => { setState((st + 1) % 4); hooks.toast('Enemy state: ' + STATES[st][0].toLowerCase()); }, 'Change the enemy state');
+    anim.push((t, dt) => {
+      if (REDUCED || !rooms.project.inner.visible) return;
+      if ((hold += dt) > 9) setState((st + 1) % 4);
+      d = (d + dt * (st === 3 ? 0.34 : 0.14)) % LOOP;
+      if (st === 1) a += dt * speed[1];
+      else if (st === 2) { const goal = Math.ceil(a / (2 * wing) - 1e-4) * 2 * wing; if (goal - a > 0.01) a += Math.min(goal - a, dt * speed[2]); else sweep += dt; }
+      else if (st === 3) { const gap = ((d - 0.34 - a) % LOOP + LOOP) % LOOP; if (gap < LOOP - 0.3) a += Math.min(gap, dt * (gap > 0.5 ? 0.9 : speed[3])); }
+      a = (a + LOOP) % LOOP; along(d, sleuth, Math.min(1, dt * 9)); along(a, hunter, sweep ? 0 : Math.min(1, dt * 9));
+      if (sweep) hunter.rotation.y += Math.cos(sweep * 1.6) * dt * 1.5;
+    });
+  }
+  caseKiosk(0, -3.0, -45.6, 0);
+  sSolid(2.5, 0.20, 0.34, 'pot', 3.0, 0.10, -45.6); sBox(2.56, 0.03, 0.40, 'acc', 3.0, 0.20, -45.6); sBox(2.5, 2.4, 0.08, 'trim', 3.0, 1.40, -45.66); addContactShadow(3.0, -45.6, 3.1, 1.1, 0.56);
+  addMediaBay(lhMedia['lh-cover'], 3.0, 1.74, -45.56, 0, 2.2, 1.24, { accent: ACC });
   addTrashBin(-10.38, -30.75, PI * 0.25, 'RECYCLE');
   addWallVent(-10.95, -47.6, PI / 2);
   addRareRat(-10.75, -47.6, -10.55, -34.2, 14 + rnd() * 18);
-  addPlanter(-9.8, -32.2);
-  caseKiosk(0, 0, -45.6, 0);
+  addPlanter(-10.2, -49.2);
 
   // WEST: Real-Time Surf Report + surfboard
   sSolid(2.7, 0.92, 1.5, 'desk', -7.0, 0.46, -40.8); sBox(2.78, 0.05, 1.58, 'cyan', -7.0, 0.93, -40.8); sBox(2.72, 0.04, 1.52, 'cyan', -7.0, 0.10, -40.8);
   addContactShadow(-7.0, -40.8, 3.6, 2.4, 0.62);
   caseKiosk(1, -7.0, -45.6, 0);
+  // Wave simulation wall: real captures from the app, and how it was built
+  {
+    const wx = -10.42, wz = -35.6, SURF = C.projects[1];
+    sSolid(0.16, 3.62, 7.7, 'pot', wx, 1.86, wz); sBox(0.24, 0.05, 7.76, 'cyan', wx, 3.69, wz); sBox(0.30, 0.10, 7.76, 'trim', wx, 0.05, wz);
+    addContactShadow(wx + 0.25, wz, 1.2, 8.2, 0.55);
+    SURF.media.forEach((item, i) => addMediaBay(item, wx + 0.13, 2.72, wz + 2.54 - i * 2.54, PI / 2, 2.36, 1.3275, { caption: 'line' }));
+    act(plaque(wx + 0.12, 0.90, wz + 1.92, PI / 2, 3.62, 1.36, 'How I added the wave simulation', SURF.sim.how, CY), 'Read how the wave simulation works', () => hooks.project(1));
+    act(plaque(wx + 0.12, 0.90, wz - 1.92, PI / 2, 3.62, 1.36, 'The physics behind it', SURF.sim.physics, CY), 'Read how the wave simulation works', () => hooks.project(1));
+  }
   { // surfboard on its stand
     const bx = -9.2, bz = -41.1;
     const shape = new THREE.Shape(); shape.moveTo(0, 1.05);
@@ -949,7 +1005,7 @@ export async function build(scene, hooks, step, renderer) {
   const tideBG = makeCanvas(320, 176); screenBg(tideBG.g, 320, 176);
   tideBG.g.strokeStyle = 'rgba(160,235,255,0.25)'; tideBG.g.lineWidth = 1;
   for (let y = 30; y < 176; y += 28) { tideBG.g.beginPath(); tideBG.g.moveTo(0, y); tideBG.g.lineTo(320, y); tideBG.g.stroke(); }
-  tideBG.g.fillStyle = '#fff'; tideBG.g.font = `600 14px ${SANS}`; tideBG.g.fillText('24H TIDE // E: LAUNCH SURF-REPORT', 10, 20);
+  tideBG.g.fillStyle = '#fff'; tideBG.g.font = `600 14px ${SANS}`; tideBG.g.fillText('24H TIDE · E: LAUNCH SURF-REPORT', 10, 20);
   let tideAcc = 1;
   anim.push((t, dt) => {
     if (tideAcc < 1 && !rooms.project.inner.visible) return;
@@ -1020,7 +1076,7 @@ export async function build(scene, hooks, step, renderer) {
   // Roof: one big frog on a lilypad
   put(padGeo(1.0), rbX, 3.13, rbZ + 0.72, 0, 2.5); put(frogGeo(0.62, 'frogGreen', true), rbX, 3.16, rbZ + 0.86);
   put(padGeo(0.50), rbX + 1.22, 3.10, rbZ + 1.02, 0, 0.6); put(lilyGeo(0.36), rbX + 1.22, 3.13, rbZ + 1.02); put(padGeo(0.42), rbX - 1.26, 3.10, rbZ + 1.10, 0, -1.2);
-  neonLabel('FROGIFY', rbX, 2.98, rbZ + 1.665, 0, YEL, 1.5, 0.32);
+  pillLabel('FROGIFY', rbX, 2.98, rbZ + 1.665, 0, YEL, 1.5, 0.32);
 
   const hw = screen(2.55, 2.05, 448, 360, rbX, 1.52, rbZ - 1.40), hg = hw.userData.g;
   sBox(2.67, 2.17, 0.03, 'leafDeep', rbX, 1.52, rbZ - 1.42);
@@ -1120,7 +1176,7 @@ export async function build(scene, hooks, step, renderer) {
       hg.fillStyle = '#eafff6'; hg.font = `700 17px ${SANS}`; hg.textAlign = 'center'; hg.fillText('DFJK'[i], x, 344);
     }
     hg.fillStyle = '#fff'; hg.font = `300 40px ${SANS}`; hg.fillText('F R O G I F Y', 224, 48);
-    hg.font = `600 14px ${SANS}`; hg.fillText(live ? FROG.song.title.toUpperCase() + ' // E: PLAY' : 'ORANGE: AUDIO // E: PLAY', 224, 74);
+    hg.font = `600 14px ${SANS}`; hg.fillText(live ? FROG.song.title.toUpperCase() + ' · E: PLAY' : 'ORANGE: AUDIO · E: PLAY', 224, 74);
     hw.userData.t.needsUpdate = true;
   });
 
@@ -1160,30 +1216,104 @@ export async function build(scene, hooks, step, renderer) {
   await step('Project hall & Parkour');
 
   /* =========================================================================
-     4. SKILLS & ASU COURSEWORK WORKSHOP
+     4. LIBRARYHORROR GALLERY: three video bays, six image bays, story and build notes
+     ========================================================================= */
+  inRoom('library');
+  addFloor(-8, 8, -68, -52, 5.2);
+  addCeiling(-8, 8, -68, -52, 5.2, false);
+  structure(() => { sSolid(0.28, 5.2, 16, 'wall', -8.14, 2.6, -60); sSolid(0.28, 5.2, 16, 'wall', 8.14, 2.6, -60); });
+  addDoorWallZ(-8, 8, -68, 5.2, -1, 'acc');
+  addBaseboards(-8, 8, -68, -52.28, false, false);
+  addBounce(-5.2, -60, 4.6, 13, 0xffd9a0, 0.16); addBounce(5.2, -60, 4.6, 13, 0x5fe0ff, 0.12);
+  addShaft(0, 5.0, -60, 0.8, 2.7, 4.7, 0xfff2cf, 0.18);
+
+  sign(4.6, 8.6, (g, w, h) => { // reading-room rug
+    g.fillStyle = '#7d2430'; rr(g, 0, 0, w, h, 14); g.fill(); g.strokeStyle = '#e8b45a'; g.lineWidth = 7; rr(g, 16, 16, w - 32, h - 32, 10); g.stroke(); g.lineWidth = 2; rr(g, 30, 30, w - 60, h - 60, 8); g.stroke();
+    g.fillStyle = '#96323d'; for (let y = 60; y < h - 40; y += 44) for (let x = 60 + (y / 44 & 1) * 22; x < w - 40; x += 44) { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 8, y); g.lineTo(x, y + 12); g.lineTo(x - 8, y); g.fill(); }
+  }, 0, 0.012, -60, 0, { rx: -PI / 2, cw: 440, ch: 822 });
+  pillLabel('LIBRARYHORROR', 0, 4.10, -67.66, 0, ACC, 4.6, 0.62);
+  pillLabel('SKILLS & COURSEWORK', 0, 2.95, -67.62, 0, CY, 2.8, 0.30);
+
+  addMediaBay(lhMedia['lh-puzzles'], -7.92, 2.45, -55.2, PI / 2, 3.1, 1.744, { accent: ACC });
+  addMediaBay(lhMedia['lh-trailer'], -7.92, 2.66, -60, PI / 2, 5.0, 2.8125, { accent: ACC });
+  addMediaBay(lhMedia['lh-archivist'], -7.92, 2.45, -64.8, PI / 2, 3.1, 1.744, { accent: ACC });
+  ['lh-rotunda', 'lh-vespers', 'lh-maps', 'lh-stacks', 'lh-case-files', 'lh-detective'].forEach((id, i) =>
+    addMediaBay(lhMedia[id], 7.92, i < 3 ? 3.56 : 1.46, -55.6 - (i % 3) * 4.4, -PI / 2, 3.0, 1.6875, { accent: ACC, caption: 'line' }));
+
+  const readLib = p => act(p, 'Read LibraryHorror case study', () => hooks.project(0));
+  readLib(plaque(-3.6, 1.72, -67.66, 0, 3.5, 2.1, 'The story', [LIB.about, '', 'Press E for full Case Study.'], ACC));
+  readLib(plaque(3.6, 1.72, -67.66, 0, 3.5, 2.1, 'What is in the game', LIB.features.slice(0, 4).map(f => f.join(': ')), ACC));
+  readLib(plaque(3.6, 1.72, -52.34, PI, 3.5, 2.1, 'How it was made', [LIB.role, ...LIB.bullets.slice(3, 4)], ACC));
+  readLib(plaque(-3.6, 1.72, -52.34, PI, 3.5, 2.1, 'Performance and status', [LIB.bullets[2], ...LIB.trade.slice(0, 2)], ACC));
+
+  // Pointed arch, springing from (+-w/2, 0)
+  const gothicArch = (w, tube, key, y, z) => { emit(new THREE.TorusGeometry(w, tube, 8, 16, PI / 3), key, -w / 2, y, z); emit(new THREE.TorusGeometry(w, tube, 8, 16, PI / 3), key, w / 2, y, z, 0, 0, PI * 2 / 3); };
+  const bookcase = (x, z, ry) => {
+    addBox(x - 1.0, z - 0.24, x + 1.0, z + 0.24); addContactShadow(x, z, 2.7, 1.2, 0.56);
+    inFrame(x, 0, z, ry, () => {
+      sBox(1.92, 2.56, 0.06, 'soil', 0, 1.30, -0.17); sBox(2.06, 0.14, 0.46, 'trim', 0, 0.07, 0); sBox(2.10, 0.10, 0.48, 'trim', 0, 2.62, 0);
+      for (const s of [-1, 1]) { sBox(0.10, 2.56, 0.42, 'trim', s * 0.96, 1.32, 0); sCyl(0.05, 0.05, 2.5, 12, 'trim', s * 0.96, 1.32, 0.22); emit(new THREE.SphereGeometry(0.085, 14, 10), 'amber', s * 0.96, 2.76, 0.10); }
+      gothicArch(1.72, 0.045, 'trim', 2.66, 0.05); gothicArch(1.30, 0.022, 'amber', 2.66, 0.05); emit(new THREE.TorusGeometry(0.24, 0.028, 8, 28), 'trim', 0, 3.28, 0.05); emit(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28), 'acrylicWarm', 0, 3.28, 0.05, PI / 2);
+      for (let r = 0; r < 5; r++) {
+        const y0 = 0.16 + r * 0.49; if (r) sBox(1.84, 0.04, 0.36, 'pot', 0, y0 - 0.02, 0);
+        for (let u = -0.88; u < 0.82;) {
+          const w = 0.045 + rnd() * 0.05, h = 0.28 + rnd() * 0.14; if (rnd() < 0.05) { u += 0.10; continue; }
+          emit(new THREE.BoxGeometry(w * 0.94, h, 0.25), BOOKS[rnd() * BOOKS.length | 0], u + w / 2, y0 + h / 2, 0.02); u += w;
+        }
+      }
+    });
+  };
+  for (const s of [-1, 1]) { bookcase(s * 6.72, -67.42, 0); bookcase(s * 6.72, -52.62, PI); }
+
+  // Candelabra by the bookcases and a lectern with an open case file in the middle
+  for (const [x, z] of [[-5.2, -54.0], [5.2, -54.0], [-5.2, -66.0], [5.2, -66.0]]) {
+    sCyl(0.05, 0.17, 0.05, 20, 'steel', x, 0.03, z); sCyl(0.018, 0.022, 1.36, 10, 'steel', x, 0.72, z); addContactShadow(x, z, 0.8, 0.8, 0.5); addBox(x - 0.14, z - 0.14, x + 0.14, z + 0.14);
+    emit(new THREE.TorusGeometry(0.20, 0.013, 8, 24, PI), 'steel', x, 1.42, z, 0, 0, PI);
+    for (const [o, y] of [[-0.20, 1.42], [0, 1.42], [0.20, 1.42]]) { sCyl(0.034, 0.026, 0.02, 14, 'steel', x + o, y, z); sCyl(0.020, 0.020, 0.17, 10, 'paper', x + o, y + 0.09, z); emit(new THREE.SphereGeometry(0.017, 8, 8).scale(0.8, 2.0, 0.8), 'acc', x + o, y + 0.205, z); }
+  }
+  {
+    const lx = 0, lz = -60;
+    sCyl(0.10, 0.34, 0.10, 6, 'trim', lx, 0.05, lz); sCyl(0.09, 0.12, 0.92, 6, 'pot', lx, 0.55, lz); emit(new THREE.TorusGeometry(0.12, 0.016, 8, 24), 'amber', lx, 0.98, lz, PI / 2);
+    addContactShadow(lx, lz, 1.2, 1.2, 0.56); addBox(lx - 0.30, lz - 0.26, lx + 0.30, lz + 0.26);
+    inFrame(lx, 1.10, lz, 0, () => {
+      sBox(0.86, 0.04, 0.58, 'soil', 0, 0, 0, 0.42);
+      const page = (side, lines) => sign(0.36, 0.48, (g, w, h) => {
+        const l = g.createLinearGradient(side < 0 ? w : 0, 0, side < 0 ? 0 : w, 0); l.addColorStop(0, '#d9c9a2'); l.addColorStop(0.18, '#f6ecd2'); l.addColorStop(1, '#efe2c1'); g.fillStyle = l; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#3a2a1c'; g.textAlign = 'center'; g.font = `700 ${h * 0.065}px Georgia,serif`; g.fillText(lines[0], w / 2, h * 0.15, w * 0.84);
+        g.font = `${h * 0.052}px Georgia,serif`; lines.slice(1).forEach((t, i) => g.fillText(t, w / 2, h * (0.28 + i * 0.085), w * 0.84));
+      }, side * 0.185, 0.047, 0.018, 0, { rx: -PI / 2 + 0.42, cw: 270, ch: 360 });
+      sBox(0.76, 0.03, 0.50, 'paper', 0, 0.024, 0.010, 0.42);
+      page(-1, ['Missing', 'M. Hale', 'Archivist', '', 'Clues are hidden', 'in six case files.']);
+      act(page(1, ['Case files', 'Printed books', 'Handwritten letters', 'Typed police reports', '', 'Press E to read', 'the case study.']), 'Read LibraryHorror case study', () => hooks.project(0));
+    });
+  }
+  await step('LibraryHorror gallery');
+
+  /* =========================================================================
+     5. SKILLS & ASU COURSEWORK WORKSHOP
      ========================================================================= */
   inRoom('skills');
-  addFloor(-6, 6, -64, -52, 4.5);
-  addCeiling(-6, 6, -64, -52, 4.5, false);
-  structure(() => { sSolid(0.28, 4.5, 12, 'wall', -6.14, 2.25, -58); sSolid(0.28, 4.5, 12, 'wall', 6.14, 2.25, -58); });
-  addDoorWallZ(-6, 6, -52, 4.5, 1, 'cyan');
-  addDoorWallZ(-6, 6, -64, 4.5, -1, 'acc');
-  addBaseboards(-6, 6, -64, -52, false, false);
-  addBounce(-3.8, -58, 3.6, 8.8, 0x5fe0ff, 0.14); addBounce(3.8, -58, 3.6, 6.2, 0x9be86a, 0.12);
-  addShaft(0, 4.4, -58, 0.7, 2.35, 4.1, 0xfff2cf, 0.16);
-  neonLabel('SKILLS & ASU COURSEWORK', 0, 3.7, -63.8, 0, YEL, 4.0, 0.38);
-  neonLabel('CONTACT', 0, 2.90, -63.78, 0, ACC, 1.6, 0.30);
+  addFloor(-6, 6, -80, -68, 4.5);
+  addCeiling(-6, 6, -80, -68, 4.5, false);
+  structure(() => { sSolid(0.28, 4.5, 12, 'wall', -6.14, 2.25, -74); sSolid(0.28, 4.5, 12, 'wall', 6.14, 2.25, -74); });
+  addDoorWallZ(-6, 6, -68, 4.5, 1, 'cyan');
+  addDoorWallZ(-6, 6, -80, 4.5, -1, 'acc');
+  addBaseboards(-6, 6, -80, -68, false, false);
+  addBounce(-3.8, -74, 3.6, 8.8, 0x5fe0ff, 0.14); addBounce(3.8, -74, 3.6, 6.2, 0x9be86a, 0.12);
+  addShaft(0, 4.4, -74, 0.7, 2.35, 4.1, 0xfff2cf, 0.16);
+  pillLabel('SKILLS & ASU COURSEWORK', 0, 3.7, -79.8, 0, YEL, 4.0, 0.38);
+  pillLabel('CONTACT', 0, 2.90, -79.78, 0, ACC, 1.6, 0.30);
 
-  sBox(0.05, 3.42, 10.32, 'acrylic', -5.955, 2.05, -58);
+  sBox(0.05, 3.42, 10.32, 'acrylic', -5.955, 2.05, -74);
   act(sign(10.2, 3.3, (g, w, h) => {
     card(g, w, h, CY, 24); g.fillStyle = 'rgba(20,130,180,0.16)';
     for (let x = 24; x < w - 12; x += 24) for (let y = 24; y < h - 12; y += 24) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); }
-  }, -5.92, 2.05, -58, PI / 2, { cw: 1024, ch: 336 }), 'Read full skills list', () => hooks.skills());
+  }, -5.92, 2.05, -74, PI / 2, { cw: 1024, ch: 336 }), 'Read full skills list', () => hooks.skills());
   Object.entries(C.skills).forEach(([cat, items], r) => {
-    const accent = r === 1 ? CY : r === 2 ? MAG : YEL, y = 3.22 - r * 0.96;
+    const accent = [YEL, CY, MAG, ACC][r % 4], y = 3.20 - r * 0.78;
     const hs = items.map(() => 0.27 + rnd() * 0.04), ws = items.map((t, i) => hs[i] * (t.length * 0.25 + 0.95));
     const tot = ws.reduce((a, b) => a + b, 0) + items.length * 0.12, k = Math.min(1, 9.6 / tot);
-    sign(4.2, 0.27, (g, w, h) => { g.fillStyle = INK; g.font = `700 ${Math.round(h * 0.66)}px ${SANS}`; g.fillText(cat.toUpperCase(), 2, h * 0.76, w - 4); }, -5.88, y + 0.27, -55.35, PI / 2);
+    sign(4.2, 0.27, (g, w, h) => { g.fillStyle = INK; g.font = `700 ${Math.round(h * 0.66)}px ${SANS}`; g.fillText(cat.toUpperCase(), 2, h * 0.76, w - 4); }, -5.88, y + 0.27, -71.35, PI / 2);
     let u = 0;
     items.forEach((t, i) => {
       const h = hs[i] * k, w = ws[i] * k;
@@ -1192,19 +1322,19 @@ export async function build(scene, hooks, step, renderer) {
         g.lineWidth = 3; g.strokeStyle = accent; rr(g, 2.5, 2.5, cw - 5, ch - 5, ch * 0.28); g.stroke();
         g.fillStyle = accent; g.beginPath(); g.arc(ch * 0.42, ch * 0.5, ch * 0.14, 0, 7); g.fill();
         g.fillStyle = INK; g.font = `600 ${Math.round(ch * 0.48)}px ${SANS}`; g.textBaseline = 'middle'; g.fillText(t, ch * 0.72, ch * 0.53, cw - ch * 1.0);
-      }, -5.86, y - 0.1 - rnd() * 0.06, -53.3 - u - w / 2, PI / 2, { rz: (rnd() - 0.5) * 0.02, cw: Math.round(w * 300), ch: Math.round(h * 300) }), 'Read full skills list', () => hooks.skills());
+      }, -5.86, y - 0.1 - rnd() * 0.06, -69.3 - u - w / 2, PI / 2, { rz: (rnd() - 0.5) * 0.02, cw: Math.round(w * 300), ch: Math.round(h * 300) }), 'Read full skills list', () => hooks.skills());
       u += w + 0.12 * k;
     });
   });
 
   const shelfLen = Math.max(4.6, C.courses.length * 0.46 + 0.4);
-  addBox(5.68 - 0.275, -59.7 - shelfLen / 2, 5.68 + 0.275, -59.7 + shelfLen / 2);
-  sBox(0.30, 2.25, shelfLen, 'pot', 5.80, 1.125, -59.7); sBox(0.62, 0.10, shelfLen + 0.06, 'trim', 5.66, 0.13, -59.7); sBox(0.62, 0.08, shelfLen + 0.06, 'trim', 5.66, 2.25, -59.7); sBox(0.03, 0.03, shelfLen, 'cyan', 5.36, 2.20, -59.7);
-  for (const s of [-1, 1]) sBox(0.60, 2.25, 0.08, 'trim', 5.66, 1.125, -59.7 + s * shelfLen / 2);
-  addContactShadow(5.55, -59.7, 1.4, shelfLen + 0.5, 0.58);
-  act(spec(() => new THREE.BoxGeometry(0.6, 2.25, shelfLen), at(5.68, 1.125, -59.7)), 'Read ASU coursework (CSE 485, 445, 464, 330...)', () => hooks.courses());
+  addBox(5.68 - 0.275, -75.7 - shelfLen / 2, 5.68 + 0.275, -75.7 + shelfLen / 2);
+  sBox(0.30, 2.25, shelfLen, 'pot', 5.80, 1.125, -75.7); sBox(0.62, 0.10, shelfLen + 0.06, 'trim', 5.66, 0.13, -75.7); sBox(0.62, 0.08, shelfLen + 0.06, 'trim', 5.66, 2.25, -75.7); sBox(0.03, 0.03, shelfLen, 'cyan', 5.36, 2.20, -75.7);
+  for (const s of [-1, 1]) sBox(0.60, 2.25, 0.08, 'trim', 5.66, 1.125, -75.7 + s * shelfLen / 2);
+  addContactShadow(5.55, -75.7, 1.4, shelfLen + 0.5, 0.58);
+  act(spec(() => new THREE.BoxGeometry(0.6, 2.25, shelfLen), at(5.68, 1.125, -75.7)), 'Read ASU coursework (CSE 485, 445, 464, 330...)', () => hooks.courses());
   const spineCols = ['#ffab5c', '#55d3f0', '#c3ec5a', '#a9d3e6', '#a9b2ff', '#6fe0bd', '#ffc56b', '#6cc4f5', '#b5e07c', '#c3b4fa'];
-  const startZ = -59.7 + (C.courses.length - 1) * 0.22;
+  const startZ = -75.7 + (C.courses.length - 1) * 0.22;
   C.courses.forEach((t, i) => {
     const hh = 1.62 + (i % 3) * 0.14, y = 0.20 + hh / 2, z = startZ - i * 0.44;
     sBox(0.26, hh, 0.405, 'paper', 5.525, y, z);
@@ -1215,92 +1345,92 @@ export async function build(scene, hooks, step, renderer) {
       g.save(); g.translate(cw / 2, ch / 2); g.rotate(-PI / 2); g.fillStyle = '#04283f'; g.font = `600 ${Math.round(cw * 0.30)}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 0, ch * 0.90); g.restore();
     }, 5.385, y, z, -PI / 2, { cw: 96, ch: Math.round(hh * 240) }), 'Read ASU coursework list', () => hooks.courses());
   });
-  act(plaque(5.84, 1.72, -54.5, -PI / 2, 2.85, 1.75, 'ASU Coursework Supporting This Work', [C.support, '', 'Press E for full course list (CSE 485, 445, 460, 464, 330...).'], CY), 'Read ASU coursework details', () => hooks.courses());
+  act(plaque(5.84, 1.72, -70.5, -PI / 2, 2.85, 1.75, 'ASU Coursework Supporting This Work', [C.support, '', 'Press E for full course list (CSE 485, 445, 460, 464, 330...).'], CY), 'Read ASU coursework details', () => hooks.courses());
 
-  sSolid(2.1, 0.85, 0.85, 'desk', -3.7, 0.425, -62.9); sBox(2.16, 0.04, 0.91, 'steel', -3.7, 0.84, -62.9); sBox(2.12, 0.03, 0.87, 'cyan', -3.7, 0.08, -62.9);
-  addContactShadow(-3.7, -62.9, 2.8, 1.5, 0.6);
-  addMonitor(-4.1, 0.86, -63.0, 0.15, 'UE5.8 // C++ BUILD');
-  addMonitor(-3.3, 0.86, -63.0, -0.15, 'CSE 445 // WS NODE');
-  addKeyboard(-3.7, 0.86, -62.66, 0);
-  addChair(-3.55, -61.85, PI + 0.28);
-  addCableBundle(-2.2, -62.7, 1.8, 0.3);
-  addServerRack(4.6, -63.0, -PI * 0.8);
+  sSolid(2.1, 0.85, 0.85, 'desk', -3.7, 0.425, -78.9); sBox(2.16, 0.04, 0.91, 'steel', -3.7, 0.84, -78.9); sBox(2.12, 0.03, 0.87, 'cyan', -3.7, 0.08, -78.9);
+  addContactShadow(-3.7, -78.9, 2.8, 1.5, 0.6);
+  addMonitor(-4.1, 0.86, -79, 0.15, 'UE5.8 · C++ BUILD');
+  addMonitor(-3.3, 0.86, -79, -0.15, 'CSE 445 · DISTRIBUTED');
+  addKeyboard(-3.7, 0.86, -78.66, 0);
+  addChair(-3.55, -77.85, PI + 0.28);
+  addCableBundle(-2.2, -78.7, 1.8, 0.3);
+  addServerRack(4.6, -79, -PI * 0.8);
   await step('Skills workshop');
 
   /* =========================================================================
-     5. CONTACT OFFICE
+     6. CONTACT OFFICE
      ========================================================================= */
   inRoom('contact');
-  addFloor(-4, 4, -74, -64, 3.8);
-  addCeiling(-4, 4, -74, -64, 3.8, false);
+  addFloor(-4, 4, -90, -80, 3.8);
+  addCeiling(-4, 4, -90, -80, 3.8, false);
   structure(() => {
-    sSolid(0.28, 3.8, 10, 'wall', -4.14, 1.9, -69); sSolid(5.5, 3.8, 0.28, 'wall', -1.25, 1.9, -74.14);
-    sBox(2.5, 0.45, 0.28, 'wall', 2.75, 0.225, -74.14); sBox(2.5, 0.45, 0.28, 'wall', 2.75, 3.575, -74.14);
-    sBox(2.5, 0.10, 0.36, 'trim', 2.75, 0.45, -74.14); sBox(2.5, 0.10, 0.36, 'trim', 2.75, 3.35, -74.14);
-    pane(2.44, 2.86, 2.75, 1.9, -74.14, 0, 0, 0xbdeefb, 0.06, 'shellGlass');
+    sSolid(0.28, 3.8, 10, 'wall', -4.14, 1.9, -85); sSolid(5.5, 3.8, 0.28, 'wall', -1.25, 1.9, -90.14);
+    sBox(2.5, 0.45, 0.28, 'wall', 2.75, 0.225, -90.14); sBox(2.5, 0.45, 0.28, 'wall', 2.75, 3.575, -90.14);
+    sBox(2.5, 0.10, 0.36, 'trim', 2.75, 0.45, -90.14); sBox(2.5, 0.10, 0.36, 'trim', 2.75, 3.35, -90.14);
+    pane(2.44, 2.86, 2.75, 1.9, -90.14, 0, 0, 0xbdeefb, 0.06, 'shellGlass');
   });
-  addBox(1.5, -74.28, 4.0, -74.0);
-  addWindowWallX(4, -74, -64, 3.8, -72.8, -65.2, 0.45, 3.35, 1, false);
-  addDoorWallZ(-4, 4, -64, 3.8, 1, 'acc');
-  addBaseboards(-4, 4, -74, -64, true, false);
-  addBounce(2.2, -71.2, 3.8, 4.6, 0x5fe0ff, 0.16);
-  addShaft(-0.3, 3.7, -70.6, 0.45, 1.65, 3.4, 0xfff2cf, 0.16);
-  neonLabel('CONTACT OFFICE', -1.25, 3.15, -73.84, 0, YEL, 2.7, 0.36);
+  addBox(1.5, -90.28, 4.0, -90);
+  addWindowWallX(4, -90, -80, 3.8, -88.8, -81.2, 0.45, 3.35, 1, false);
+  addDoorWallZ(-4, 4, -80, 3.8, 1, 'acc');
+  addBaseboards(-4, 4, -90, -80, true, false);
+  addBounce(2.2, -87.2, 3.8, 4.6, 0x5fe0ff, 0.16);
+  addShaft(-0.3, 3.7, -86.6, 0.45, 1.65, 3.4, 0xfff2cf, 0.16);
+  pillLabel('CONTACT OFFICE', -1.25, 3.15, -89.84, 0, YEL, 2.7, 0.36);
 
-  sSolid(2.8, 0.8, 1.05, 'desk', -0.4, 0.4, -70.8); sBox(2.86, 0.03, 1.11, 'steel', -0.4, 0.795, -70.8); sBox(2.82, 0.03, 1.07, 'cyan', -0.4, 0.08, -70.8);
-  addContactShadow(-0.4, -70.8, 3.6, 1.8, 0.62);
-  addMonitor(0.45, 0.81, -70.95, -0.3, 'FOSTER // CONTACT');
-  addKeyboard(-0.22, 0.81, -70.56, 0.08);
-  addHeadphonesStand(-1.42, 0.81, -70.92, 0.45);
-  addChair(-0.35, -69.55, PI - 0.32);
-  addDigitalClock(-3.96, 2.75, -69.2, PI / 2);
-  addStickyNote(-3.98, 1.72, -70.4, PI / 2, 'SHIP', 'UE5.8 PR', '#fff08a');
-  addStickyNote(-3.98, 1.50, -70.18, PI / 2, 'FIX', 'BUG #42', '#8fe9ff');
-  addPlanter(3.15, -72.85);
-  addTrashBin(-3.52, -73.38, PI * 0.25, 'TRASH');
-  addWallVent(3.94, -64.8, -PI / 2);
+  sSolid(2.8, 0.8, 1.05, 'desk', -0.4, 0.4, -86.8); sBox(2.86, 0.03, 1.11, 'steel', -0.4, 0.795, -86.8); sBox(2.82, 0.03, 1.07, 'cyan', -0.4, 0.08, -86.8);
+  addContactShadow(-0.4, -86.8, 3.6, 1.8, 0.62);
+  addMonitor(0.45, 0.81, -86.95, -0.3, 'FOSTER · CONTACT');
+  addKeyboard(-0.22, 0.81, -86.56, 0.08);
+  addHeadphonesStand(-1.42, 0.81, -86.92, 0.45);
+  addChair(-0.35, -85.55, PI - 0.32);
+  addDigitalClock(-3.96, 2.75, -85.2, PI / 2);
+  addStickyNote(-3.98, 1.72, -86.4, PI / 2, 'SHIP', 'UE5.8 PR', '#fff08a');
+  addStickyNote(-3.98, 1.50, -86.18, PI / 2, 'FIX', 'BUG #42', '#8fe9ff');
+  addPlanter(3.15, -88.85);
+  addTrashBin(-3.52, -89.38, PI * 0.25, 'TRASH');
+  addWallVent(3.94, -80.8, -PI / 2);
 
-  const tray = sBox(0.28, 0.032, 0.18, 'steel', -1.0, 0.82, -70.55), cards = sBox(0.22, 0.068, 0.128, 'paper', -1.0, 0.865, -70.55);
+  const tray = sBox(0.28, 0.032, 0.18, 'steel', -1.0, 0.82, -86.55), cards = sBox(0.22, 0.068, 0.128, 'paper', -1.0, 0.865, -86.55);
   sign(0.216, 0.125, g => { // business card
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 148); const l = g.createLinearGradient(0, 0, 0, 148); l.addColorStop(0, '#41c8f2'); l.addColorStop(1, '#0a6fa6'); g.fillStyle = l; g.fillRect(0, 0, 16, 148);
     g.fillStyle = ACC; g.fillRect(16, 0, 240, 8); g.fillStyle = INK; g.font = `700 22px ${SANS}`; g.fillText('FOSTER BRIGHT', 28, 44);
-    g.fillStyle = BODY; g.font = `600 11px ${SANS}`; g.fillText('SWE // GAME SYSTEMS', 28, 66); g.font = `11px ${SANS}`; g.fillText('fosterbright18@gmail.com', 28, 104); g.fillText('South Pasadena, CA', 28, 122);
+    g.fillStyle = BODY; g.font = `600 11px ${SANS}`; g.fillText('SWE · GAME SYSTEMS', 28, 66); g.font = `11px ${SANS}`; g.fillText('fosterbright18@gmail.com', 28, 104); g.fillText('South Pasadena, CA', 28, 122);
     g.fillStyle = INK; for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if ((x + y * 3) % 2 === 0 || (x === 0 && y === 0) || (x === 4 && y === 0)) g.fillRect(198 + x * 8, 88 + y * 8, 6, 6);
-  }, -1.0, 0.9002, -70.55, 0, { rx: -PI / 2, cw: 256, ch: 148 });
+  }, -1.0, 0.9002, -86.55, 0, { rx: -PI / 2, cw: 256, ch: 148 });
   for (const o of [tray, cards]) act(o, 'Copy email (' + C.email + ')', () => { audio.click(); hooks.email(); });
 
-  act(plaque(-2.55, 1.72, -73.84, 0, 2.25, 1.08, 'GitHub', 'FosterBright18 — Press E to open.', CY), 'Open GitHub profile', () => hooks.gh());
-  act(plaque(-0.05, 1.72, -73.84, 0, 2.25, 1.08, 'LinkedIn', 'Press E to open profile.', MAG), 'Open LinkedIn profile', () => hooks.li());
+  act(plaque(-2.55, 1.72, -89.84, 0, 2.25, 1.08, 'GitHub', 'FosterBright18 — Press E to open.', CY), 'Open GitHub profile', () => hooks.gh());
+  act(plaque(-0.05, 1.72, -89.84, 0, 2.25, 1.08, 'LinkedIn', 'Press E to open profile.', MAG), 'Open LinkedIn profile', () => hooks.li());
 
   // Printer
-  const pr = sSolid(0.8, 0.8, 0.62, 'pot', -3.35, 0.4, -66.5);
-  addContactShadow(-3.35, -66.5, 1.4, 1.2, 0.56);
-  const prBody = sBox(0.68, 0.30, 0.48, 'dark', -3.35, 0.95, -66.5); sBox(0.56, 0.09, 0.46, 'trim', -3.35, 0.85, -66.48); sBox(0.70, 0.02, 0.50, 'cyan', -3.35, 1.10, -66.5);
+  const pr = sSolid(0.8, 0.8, 0.62, 'pot', -3.35, 0.4, -82.5);
+  addContactShadow(-3.35, -82.5, 1.4, 1.2, 0.56);
+  const prBody = sBox(0.68, 0.30, 0.48, 'dark', -3.35, 0.95, -82.5); sBox(0.56, 0.09, 0.46, 'trim', -3.35, 0.85, -82.48); sBox(0.70, 0.02, 0.50, 'cyan', -3.35, 1.10, -82.5);
   const prLcd = sign(0.24, 0.11, g => {
-    screenBg(g, 160, 80); g.fillStyle = '#9defff'; g.font = `700 15px ${SANS}`; g.fillText('READY // LETTER', 12, 32); g.fillStyle = '#d5ff9a'; g.font = `600 14px ${SANS}`; g.fillText('1-PAGE RESUME', 12, 58);
-  }, -2.995, 1.02, -66.38, PI / 2, { rz: -0.15, cw: 160, ch: 80 });
+    screenBg(g, 160, 80); g.fillStyle = '#9defff'; g.font = `700 15px ${SANS}`; g.fillText('READY · LETTER', 12, 32); g.fillStyle = '#d5ff9a'; g.font = `600 14px ${SANS}`; g.fillText('1-PAGE RESUME', 12, 58);
+  }, -2.995, 1.02, -82.38, PI / 2, { rz: -0.15, cw: 160, ch: 80 });
   const prSheet = new THREE.Mesh(atlas.stamp(0.28, 0.36, g => {
     g.fillStyle = '#fdfefe'; g.fillRect(0, 0, 128, 164); g.fillStyle = INK; g.fillRect(14, 14, 100, 9); g.fillStyle = '#5a7f92'; g.fillRect(28, 28, 72, 4);
     for (let y = 44; y < 146; y += 9) { g.fillStyle = y % 36 === 8 ? INK : '#8fb0c0'; g.fillRect(14, y, y % 36 === 8 ? 52 : (64 + ((y * 17) % 36)), 3); }
   }, 128, 164), atlas.mat);
-  prSheet.rotation.x = -PI / 2; prSheet.position.set(-3.04, 0.97, -66.5); prSheet.visible = false; cur.inner.add(prSheet);
+  prSheet.rotation.x = -PI / 2; prSheet.position.set(-3.04, 0.97, -82.5); prSheet.visible = false; cur.inner.add(prSheet);
   let sheetAnim = 0;
   for (const o of [pr, prBody, prLcd]) act(o, 'Print 1-page resume', () => { sheetAnim = 1.1; prSheet.visible = true; audio.printerEject(); setTimeout(() => hooks.resume(), 420); });
 
   // Coffee station
-  const cm = sSolid(0.55, 0.8, 0.48, 'pot', -3.35, 0.4, -69.5);
-  addContactShadow(-3.35, -69.5, 1.1, 1.0, 0.56);
-  const cmBack = sBox(0.26, 0.50, 0.34, 'black', -3.44, 1.05, -69.5), cmHead = sBox(0.40, 0.14, 0.34, 'steel', -3.34, 1.25, -69.5), cmTray = sBox(0.20, 0.03, 0.28, 'steel', -3.22, 0.815, -69.5);
+  const cm = sSolid(0.55, 0.8, 0.48, 'pot', -3.35, 0.4, -85.5);
+  addContactShadow(-3.35, -85.5, 1.1, 1.0, 0.56);
+  const cmBack = sBox(0.26, 0.50, 0.34, 'black', -3.44, 1.05, -85.5), cmHead = sBox(0.40, 0.14, 0.34, 'steel', -3.34, 1.25, -85.5), cmTray = sBox(0.20, 0.03, 0.28, 'steel', -3.22, 0.815, -85.5);
   sign(0.22, 0.32, g => {
-    card(g, 160, 220, CY, 14); g.fillStyle = '#063a5e'; rr(g, 12, 16, 136, 42, 8); g.fill(); g.fillStyle = '#9defff'; g.font = `700 16px ${SANS}`; g.fillText('BREW // 93C', 24, 43);
+    card(g, 160, 220, CY, 14); g.fillStyle = '#063a5e'; rr(g, 12, 16, 136, 42, 8); g.fill(); g.fillStyle = '#9defff'; g.font = `700 16px ${SANS}`; g.fillText('BREW · 93C', 24, 43);
     g.fillStyle = '#fff'; g.strokeStyle = '#3c8fb4'; g.lineWidth = 3; g.beginPath(); g.arc(46, 102, 22, 0, 7); g.fill(); g.stroke(); g.strokeStyle = ACC; g.beginPath(); g.moveTo(46, 102); g.lineTo(60, 90); g.stroke();
     g.fillStyle = '#b84a00'; rr(g, 90, 84, 54, 34, 10); g.fill(); g.fillStyle = '#fff'; g.font = `700 13px ${SANS}`; g.fillText('BREW', 99, 106);
     g.fillStyle = '#0c3a50'; rr(g, 18, 150, 124, 52, 8); g.fill(); g.fillStyle = '#7fb6cc'; for (let x = 24; x < 138; x += 12) g.fillRect(x, 156, 6, 40);
-  }, -3.136, 1.24, -69.5, PI / 2, { cw: 160, ch: 220 });
-  const carafe = spec(() => new THREE.CylinderGeometry(0.088, 0.095, 0.22, 12), at(-3.21, 0.94, -69.5));
-  for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * PI * 2; cur.pane('glass', 0.060, 0.22, xform(-3.21 + Math.sin(a) * 0.092, 0.94, -69.5 + Math.cos(a) * 0.092, 0, a), 0xd8f6ff, 0.10); }
-  carafeFill = new THREE.Mesh(gloss(new THREE.CylinderGeometry(0.080, 0.086, 0.16, 18), 'coffee'), glossMat); carafeFill.position.set(-3.21, 0.90, -69.5); cur.inner.add(carafeFill);
-  const carafeHandle = sBox(0.024, 0.12, 0.06, 'rubber', -3.11, 0.95, -69.5);
+  }, -3.136, 1.24, -85.5, PI / 2, { cw: 160, ch: 220 });
+  const carafe = spec(() => new THREE.CylinderGeometry(0.088, 0.095, 0.22, 12), at(-3.21, 0.94, -85.5));
+  for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * PI * 2; cur.pane('glass', 0.060, 0.22, xform(-3.21 + Math.sin(a) * 0.092, 0.94, -85.5 + Math.cos(a) * 0.092, 0, a), 0xd8f6ff, 0.10); }
+  carafeFill = new THREE.Mesh(gloss(new THREE.CylinderGeometry(0.080, 0.086, 0.16, 18), 'coffee'), glossMat); carafeFill.position.set(-3.21, 0.90, -85.5); cur.inner.add(carafeFill);
+  const carafeHandle = sBox(0.024, 0.12, 0.06, 'rubber', -3.11, 0.95, -85.5);
   let steamBoost = 0;
   const puffG = puffGeo(0.18), puffs = Array.from({ length: 5 }, () => { const s = new THREE.Mesh(puffG, puffMat(0.25)); cur.inner.add(s); return s; });
   const startBrew = () => {
@@ -1352,8 +1482,8 @@ export async function build(scene, hooks, step, renderer) {
   /* =========================================================================
      VISIBILITY: portal culling through the doorways
      ========================================================================= */
-  const ORDER = ['entry', 'unomi', 'corridor', 'project', 'skills', 'contact'];
-  const DOOR_Z = [-10, -26, -30, -52, -64];          // doorway i joins ORDER[i] and ORDER[i + 1]
+  const ORDER = ['entry', 'unomi', 'corridor', 'project', 'library', 'skills', 'contact'];
+  const DOOR_Z = [-10, -26, -30, -52, -68, -80];        // doorway i joins ORDER[i] and ORDER[i + 1]
   const portalRect = new Float32Array(4), vp = new THREE.Matrix4(), pv = new THREE.Vector4();
   let currentRoom = 'entry';
   const qw = new Float32Array(12);
@@ -1376,14 +1506,14 @@ export async function build(scene, hooks, step, renderer) {
   }
   const fwd = new THREE.Vector3();
   function cull(cam, px, pz) {
-    let r = pz > -10 ? 0 : pz > -26 ? 1 : pz > -30 ? 2 : pz > -52 ? 3 : pz > -64 ? 4 : 5;
+    let r = pz > -10 ? 0 : pz > -26 ? 1 : pz > -30 ? 2 : pz > -52 ? 3 : pz > -68 ? 4 : pz > -80 ? 5 : 6;
     currentRoom = ORDER[r];
-    if (px > 10.6 || cam.position.y < 0.4) { for (let i = 0; i < 6; i++) rooms[ORDER[i]].inner.visible = true; return; } // outdoors: frustum culling only
+    if (px > 10.6 || cam.position.y < 0.4) { for (let i = 0; i < ORDER.length; i++) rooms[ORDER[i]].inner.visible = true; return; } // outdoors: frustum culling only
     cam.updateMatrixWorld(); vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cam.getWorldDirection(fwd);
-    for (let i = 0; i < 6; i++) rooms[ORDER[i]].inner.visible = i === r;
+    for (let i = 0; i < ORDER.length; i++) rooms[ORDER[i]].inner.visible = i === r;
     for (const dir of [1, -1]) {
       portalRect[0] = portalRect[1] = -1; portalRect[2] = portalRect[3] = 1;
-      for (let i = r; dir > 0 ? i < 5 : i > 0; i += dir) {
+      for (let i = r; dir > 0 ? i < ORDER.length - 1 : i > 0; i += dir) {
         const z = DOOR_Z[dir > 0 ? i : i - 1];
         if (!throughDoor(z, cam.position.z)) break;
         rooms[ORDER[i + dir]].inner.visible = true;
@@ -1395,10 +1525,11 @@ export async function build(scene, hooks, step, renderer) {
      PER-FRAME
      ========================================================================= */
   let clockAcc = 0, vidAcc = 1, paused = false;
-  // Decode + upload only the wall videos someone can actually see; release their GPU copies on leaving the gallery
+  // Decode + upload only the wall videos someone can actually see; release their GPU copies on leaving the room
   function updateVideos(cam) {
-    const near = !paused && rooms.unomi.inner.visible && cam;
     for (const b of bays) {
+      const near = !paused && rooms[b.room].inner.visible && cam;
+      if (near && !b.asked && Math.hypot(b.c.x - cam.position.x, b.c.z - cam.position.z) < 24) loadBay(b);
       if (!b.vid) continue;
       let on = false;
       if (near) {
@@ -1482,7 +1613,7 @@ export async function build(scene, hooks, step, renderer) {
     steamBoost = Math.max(0, steamBoost - dt);
     if (rooms.contact.inner.visible) for (let i = 0; i < puffs.length; i++) {
       const s = puffs[i], k = ((REDUCED ? 0.3 : t * 0.55) + i / 5) % 1;
-      s.position.set(-3.26 + Math.sin(k * 8 + i) * 0.045, 1.34 + k * 0.72, -69.5); s.scale.setScalar(0.75 + k * 1.6); s.rotation.y = cam.rotation.y;
+      s.position.set(-3.26 + Math.sin(k * 8 + i) * 0.045, 1.34 + k * 0.72, -85.5); s.scale.setScalar(0.75 + k * 1.6); s.rotation.y = cam.rotation.y;
       s.material.opacity = (1 - k) * (steamBoost > 0 ? 0.8 : 0.35);
     }
     if (summitBeacon && !REDUCED && rooms.project.inner.visible) { summitBeacon.rotation.y = t * 1.4; summitBeacon.position.y = 6.12 + Math.sin(t * 2.2) * 0.12; }
@@ -1523,10 +1654,11 @@ export async function build(scene, hooks, step, renderer) {
     areas: [
       { n: 'Entry hall', x: 0, z: -2.6, yaw: 0 },
       { n: 'UNOMi Emotion Engine showcase', x: -1.2, z: -12.8, yaw: 0.45 },
-      { n: 'Project hall (Battle Tetris & Surf)', x: 0, z: -33.2, yaw: 0 },
+      { n: 'Project hall (LibraryHorror, Surf & Frogify)', x: 0, z: -33.2, yaw: 0 },
       { n: 'Sky overlook & Parkour start', x: 12.8, z: -33.8, yaw: 0 },
-      { n: 'Skills & ASU coursework', x: 0, z: -58, yaw: Math.PI / 2 },
-      { n: 'Contact office', x: 0, z: -67.2, yaw: 0 }
+      { n: 'LibraryHorror gallery', x: 0, z: -54.2, yaw: 0 },
+      { n: 'Skills & ASU coursework', x: 0, z: -74, yaw: Math.PI / 2 },
+      { n: 'Contact office', x: 0, z: -83.2, yaw: 0 }
     ],
     tour: [
       [0, -4, 0, -10, 2.5],
@@ -1534,11 +1666,15 @@ export async function build(scene, hooks, step, renderer) {
       [-0.4, -18.2, 2.6, -18.0, 4.2],
       [0, -28, -2.0, -28, 1.5],
       [0, -35.5, 0, -41.0, 3.8],
-      [-4.2, -37.2, -7.2, -40.8, 3.8],
+      [-5.4, -35.6, -10.4, -35.6, 3.8],
+      [-4.2, -37.2, -7.2, -40.8, 2.6],
       [4.2, -38.5, 7.4, -42.6, 2.8],
       [0, -49.5, 0, -58, 0.4],
-      [0, -58, 5.5, -58, 3.8],
-      [0, -68.2, -0.4, -73.8, 4.0]
+      [0.6, -56.6, -7.9, -60, 4.2],
+      [-1.6, -61.5, 7.9, -60.6, 3.2],
+      [0, -66, 0, -74, 0.2],
+      [0, -74, 5.5, -74, 3.8],
+      [0, -84.2, -0.4, -89.8, 4.0]
     ]
   };
 }

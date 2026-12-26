@@ -1,4 +1,4 @@
-# The Build Floor, After Dark — First-Person 3D Portfolio
+# The Build Floor: First-Person 3D Portfolio
 
 A walkable portfolio in a Frutiger Aero style: glass halls over a lagoon, with every project, video, course and link inside. Static site, no deploy build. Three.js `0.160.0` loads from jsDelivr through the import map in `index.html`.
 
@@ -38,6 +38,7 @@ Push to `main`. GitHub Pages serves the repository root as is, and `dist/` is on
 | `src/batch.js` | Merges each room's props into a few meshes, colour and gloss stored per vertex |
 | `src/signage.js` | Draws all signs from `src/content.js` into one atlas per room |
 | `src/environment.js` | Sky, lagoon, islands, skyline, pods, bubbles (instanced, two LODs) |
+| `src/media.js` | File names a gallery slot accepts |
 | `src/main.js` | Renderer, quality tiers, dynamic resolution, perf HUD, teardown |
 
 Performance rules worth keeping:
@@ -64,6 +65,14 @@ Room 2 (right after the Entry Hall) is the **UNOMi Emotion Engine Showcase Galle
 
 Videos auto-play muted on the 3D gallery wall and open with full audio and playback controls when visitors press `E`.
 
+## Adding LibraryHorror videos and images
+The LibraryHorror gallery sits between the project hall and the skills workshop. It has 3 video slots and 6 image slots, and there is one cover image slot in the project hall. Drop a file with the right name into `assets/library/` and push; no code changes are needed. The names are in [`assets/library/README.txt`](assets/library/README.txt).
+
+Empty slots say "Coming soon". On a local preview they also show the file name they need. Titles and captions are in `src/content.js`, in the LibraryHorror `media` list.
+
+## Wave simulation captures
+The three images in `assets/surf/` were captured from the surf report's own wave view. To refresh one, save a new capture under the same name.
+
 ## Live Anonymous Multiplayer Presence
 Live visitor presence is wired to Firebase Realtime Database via `multiplayerWs` in `src/content.js` (`https://mywesbite-60d3a-default-rtdb.firebaseio.com`) and `src/multiplayer.js`.
 
@@ -73,24 +82,9 @@ Whenever you edit `src/content.js`, run:
 node tools/generate-static.mjs
 ```
 
-## Placeholders to fill in (`src/content.js`)
-- `linkedin` (`[LINKEDIN URL PLACEHOLDER]`)
-- `facts`: `Role interests`, `Availability`, `Work authorization`
-- `job.dates`: verify `Sept 2026 to Present [FOSTER TO CONFIRM dates]`
-- `unomiVerify`: confirm sponsor repository disclosure wording
-- `projects[*].next`: `"What I would improve next"` per project
-- `timeline`: confirm project dates
+## Still to confirm (`src/content.js`)
+- `unomiVerify`: check this sponsor repository wording with Pixel Pirate Studio
 - `refs`: optional `{ who, what }` references (hidden while empty)
 
 ## Sponsor confirmation note (UNOMi / Pixel Pirate Studio)
 Before publishing real captures in `assets/unomi/`, confirm with your Pixel Pirate Studio sponsor engineers what footage of the UNOMi Emotion Engine and `UNOMi-Solutions/Unreal_Engine_Plugin` may be public.
-
-## Play Mode iframe embedding note (Battle Tetris on Render)
-GitHub Pages sites (`surf-report` and `frogify`) allow iframe embedding by default. If your `multiplayer-battle-tetris` Express server on Render blocks framing via `helmet()` or `X-Frame-Options`, add:
-```js
-app.use((req, res, next) => {
-  res.removeHeader('X-Frame-Options');
-  res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://fosterbright18.github.io");
-  next();
-});
-```

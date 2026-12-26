@@ -7,7 +7,7 @@ GitHub Pages is static-only, so showing other live visitors walking around `fost
 2. Set **Build Command** to `npm install` and **Start Command** to `npm start`.
 3. Copy your Render URL (e.g., `wss://your-presence-app.onrender.com`) into `multiplayerWs` inside `src/content.js` and push `FosterBright18.github.io`.
 
-## Option B — Add directly to your existing `multiplayer-battle-tetris` Render server
-Attach a second `WebSocketServer({ noServer: true })` on the `/presence` path of your existing HTTP server so both Battle Tetris and portfolio visitors share one Render service—then set `multiplayerWs: 'wss://multiplayer-battle-tetris.onrender.com/presence'` in `src/content.js`.
+## Option B — Add to a Node server you already run
+Attach a second `WebSocketServer({ noServer: true })` on the `/presence` path of your existing HTTP server so both share one service—then set `multiplayerWs: 'wss://your-server.onrender.com/presence'` in `src/content.js`.
 
 Until `multiplayerWs` is set, the client stays completely silent with zero console errors.
