@@ -1,6 +1,21 @@
 import * as THREE from 'three';
+import { aeroStandard } from './aero.js';
+import { bevelBox, glossGroup } from './batch.js';
 
 const FB_VER = '13.4.0';
+
+function avatarGeometry() {
+  const cyl = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), ball = (r, a = 14, b = 10, ...t) => new THREE.SphereGeometry(r, a, b, ...t);
+  const parts = [
+    [cyl(0.15, 0.14, 0.18).scale(1.12, 1, 0.78), 'pants', 0, 0.76, 0], [cyl(0.20, 0.145, 0.54, 16).scale(1.15, 1, 0.76), 'shirt', 0, 1.10, 0],
+    [cyl(0.105, 0.125, 0.075), 'yellow', 0, 1.38, 0], [cyl(0.052, 0.062, 0.11), 'skin', 0, 1.43, 0], [ball(0.125).scale(0.86, 1.08, 0.96), 'skin', 0, 1.56, 0],
+    [ball(0.132, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.58).scale(0.89, 1.06, 0.99), 'hair', 0, 1.575, 0.012], [bevelBox(0.17, 0.042, 0.065), 'cyan', 0, 1.565, -0.095]
+  ];
+  for (const s of [-1, 1]) parts.push(
+    [cyl(0.068, 0.052, 0.72), 'pants', s * 0.095, 0.36, 0], [ball(0.072, 10, 8), 'shirt', s * 0.25, 1.29, 0], [cyl(0.056, 0.044, 0.52), 'shirt', s * 0.27, 1.03, -0.02, 0, 0, s * 0.08]
+  );
+  return glossGroup(parts);
+}
 
 // Anonymous live visitor presence via Firebase Realtime Database (always-on, zero server).
 export class Presence {
@@ -19,13 +34,12 @@ export class Presence {
     const badge = document.querySelector('#online');
     if (badge) badge.style.zIndex = '36';
 
-    this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x262e3d, roughness: 0.58, metalness: 0.18 });
-    this.skinMat = new THREE.MeshStandardMaterial({ color: 0xc9a38b, roughness: 0.68, metalness: 0.04 });
-    this.hairMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.72, metalness: 0.08 });
-    this.pantsMat = new THREE.MeshStandardMaterial({ color: 0x1a1f29, roughness: 0.76, metalness: 0.08 });
-    this.visorMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.08, 1.65, 1.85), toneMapped: false });
-    this.trimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.65, 1.48, 0.12), toneMapped: false });
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+    // Every avatar shares one merged vertex-coloured geometry and one material: a visitor costs two draw calls
+    this.avatarMat = aeroStandard({ roughness: 1, metalness: 1 }, 'gloss');
+    this.ringMat = new THREE.MeshBasicMaterial({ color: 0x18c4f0, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+    this.avatarGeo = avatarGeometry();
+    this.ringGeo = new THREE.RingGeometry(0.24, 0.30, 24).rotateX(-Math.PI / 2);
+    this.closed = false; this.unsub = [];
 
     if (this.url.startsWith('https://')) this.connectFirebase();
     else if (this.url.startsWith('ws://') || this.url.startsWith('wss://')) this.connectWs();
@@ -43,6 +57,7 @@ export class Presence {
         import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`)
       ]);
 
+      if (this.closed) return;
       const app = initializeApp({ databaseURL: this.url, projectId });
       const db = getDatabase(app, this.url);
       const myRef = ref(db, `presence/${this.id}`);
@@ -51,7 +66,7 @@ export class Presence {
 
       this.fb = { set, myRef, serverTimestamp, connected: false };
 
-      onValue(connRef, snap => {
+      this.unsub.push(onValue(connRef, snap => {
         const ok = snap.val() === true;
         this.fb.connected = ok;
         if (!ok) { this.onCount(0); return; }
@@ -60,9 +75,9 @@ export class Presence {
           const s = this.lastState || { x: 0, y: 0, z: -1.6, yaw: 0 };
           return set(myRef, { ...s, t: serverTimestamp() });
         }).catch(err => console.error('[Multiplayer] Firebase write error:', err));
-      });
+      }));
 
-      onValue(allRef, snap => {
+      this.unsub.push(onValue(allRef, snap => {
         const data = snap.val() || {};
         const nowMs = Date.now();
         const seen = new Set();
@@ -72,11 +87,11 @@ export class Presence {
           seen.add(id);
           this.upsertPeer({ id, ...p });
         }
-        for (const [id, peer] of this.peers.entries()) {
-          if (!seen.has(id)) { this.scene.remove(peer.mesh); this.peers.delete(id); }
+        for (const id of [...this.peers.keys()]) {
+          if (!seen.has(id)) this.removePeer(id);
         }
         this.onCount(this.peers.size + (this.fb.connected ? 1 : 0));
-      }, err => console.error('[Multiplayer] Firebase read error:', err));
+      }, err => console.error('[Multiplayer] Firebase read error:', err)));
     } catch (err) {
       console.error('[Multiplayer] Firebase init failed:', err);
     }
@@ -96,22 +111,20 @@ export class Presence {
               seen.add(p.id);
               this.upsertPeer(p);
             }
-            for (const [id, peer] of this.peers.entries()) {
-              if (!seen.has(id)) { this.scene.remove(peer.mesh); this.peers.delete(id); }
+            for (const id of [...this.peers.keys()]) {
+              if (!seen.has(id)) this.removePeer(id);
             }
             this.onCount(this.peers.size + 1);
           } else if (msg.type === 'leave' && msg.id && this.peers.has(msg.id)) {
-            this.scene.remove(this.peers.get(msg.id).mesh);
-            this.peers.delete(msg.id);
+            this.removePeer(msg.id);
             this.onCount(this.peers.size + 1);
           }
         } catch {}
       };
       this.ws.onclose = () => {
-        for (const peer of this.peers.values()) this.scene.remove(peer.mesh);
-        this.peers.clear();
+        for (const id of [...this.peers.keys()]) this.removePeer(id);
         this.onCount(0);
-        setTimeout(() => this.connectWs(), 8000);
+        this.retry = setTimeout(() => this.connectWs(), 8000);
       };
       this.ws.onerror = () => { try { this.ws.close(); } catch {} };
     } catch {}
@@ -119,39 +132,25 @@ export class Presence {
 
   makeAvatar() {
     const g = new THREE.Group();
-    // Legs (subtle athletic stance)
-    for (const sx of [-0.095, 0.095]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, 0.72, 8), this.pantsMat);
-      leg.position.set(sx, 0.36, 0); g.add(leg);
-    }
-    // Tapered jacket torso + broad shoulders
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.18, 10), this.pantsMat);
-    pelvis.position.set(0, 0.76, 0); pelvis.scale.set(1.12, 1, 0.78); g.add(pelvis);
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.145, 0.54, 10), this.bodyMat);
-    torso.position.set(0, 1.10, 0); torso.scale.set(1.15, 1, 0.76); g.add(torso);
-    // Jacket high collar & Night City accent seam
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.075, 10), this.trimMat);
-    collar.position.set(0, 1.38, 0); g.add(collar);
-    // Arms angled slightly out from shoulders
-    for (const sx of [-1, 1]) {
-      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 6), this.bodyMat);
-      sh.position.set(sx * 0.25, 1.29, 0); g.add(sh);
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.044, 0.52, 8), this.bodyMat);
-      arm.position.set(sx * 0.27, 1.03, -0.02); arm.rotation.z = sx * 0.08; g.add(arm);
-    }
-    // Neck + sculpted head + hair cap + sleek cyber visor
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.11, 8), this.skinMat);
-    neck.position.set(0, 1.43, 0); g.add(neck);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), this.skinMat);
-    head.position.set(0, 1.56, 0); head.scale.set(0.86, 1.08, 0.96); g.add(head);
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), this.hairMat);
-    hair.position.set(0, 1.575, 0.012); hair.scale.set(0.89, 1.06, 0.99); g.add(hair);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.042, 0.065), this.visorMat);
-    visor.position.set(0, 1.565, -0.095); g.add(visor);
-    const halo = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.29, 18), this.ringMat);
-    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.025; g.add(halo);
+    const ring = new THREE.Mesh(this.ringGeo, this.ringMat); ring.position.y = 0.025;
+    g.add(new THREE.Mesh(this.avatarGeo, this.avatarMat), ring);
     this.scene.add(g);
     return g;
+  }
+
+  removePeer(id) {
+    const peer = this.peers.get(id);
+    if (peer) { this.scene.remove(peer.mesh); this.peers.delete(id); }
+  }
+
+  // Leaves the room, closes sockets and frees shared GPU resources
+  dispose() {
+    this.closed = true; clearTimeout(this.retry);
+    this.unsub.forEach(f => { try { f(); } catch {} }); this.unsub.length = 0;
+    if (this.fb) { try { this.fb.set(this.fb.myRef, null); } catch {} }
+    if (this.ws) { this.ws.onclose = null; try { this.ws.close(); } catch {} }
+    for (const id of [...this.peers.keys()]) this.removePeer(id);
+    for (const r of [this.avatarGeo, this.ringGeo, this.avatarMat, this.ringMat]) r.dispose();
   }
 
   upsertPeer(p) {
